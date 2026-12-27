@@ -177,7 +177,7 @@ document.addEventListener('change',e=>{const a=e.target.closest('.plan')&&askOf(
 let mt=0,mp=null;const memo=(a,v)=>{clearTimeout(mt);mp=null;if((a.plan?.memo||'')===v.trim())return;a.plan={...a.plan,memo:v.trim()};api('askplan',{id:a.id,memo:v}).then(drawAll).catch(oops)};
 document.addEventListener('input',e=>{if(!('memo'in e.target.dataset))return;const a=askOf(e),v=e.target.value;clearTimeout(mt);mp=()=>memo(a,v);mt=setTimeout(mp,900)});
 const ticket=a=>{const st=stepOf(a),d=dueOf(a),n=ON[st],late=busy(a)&&d&&left(d)<0;return`<article class="tk" draggable="true" data-id="${E(a.id)}"><button class="o" data-open>${E(a.name||a.email)}</button><p>${E(things(a))}</p>${busy(a)&&d?`<p class="by${late?' late':''}">${E(say(d))}, ${inDays(d)}</p>`:st==='sent'&&a.plan?.at?`<p>Since ${E(new Date(a.plan.at).toLocaleDateString('en-GB',{day:'numeric',month:'long'}))}</p>`:st==='pay'?`<p>Ordered ${E(new Date(a.at).toLocaleDateString('en-GB',{day:'numeric',month:'long'}))}</p>`:''}${a.plan?.memo?`<p class="me">${E(a.plan.memo)}</p>`:''}${n?`<button class="btn" data-step="${n[0]}">${n[1]}</button>`:''}</article>`};
-let oldies=false,drag=null;
+let drag=null;const only=()=>STEPS.find(q=>location.hash==='#orders/'+q[0]);
 function drawAll(){
   if($('#one').open){const a=ASKS.find(a=>a.id===$('#one').dataset.id);if(a&&!document.activeElement?.matches('#one textarea'))$('#onein').innerHTML=full(a)}
   const l=sorted(),jobs=l.filter(busy),first=jobs.find(a=>dueOf(a));
@@ -186,10 +186,14 @@ function drawAll(){
   const D=[],t=new Date();t.setHours(12,0,0,0);while(D.length<10){if(t.getDay()%6)D.push(iso(t));t.setDate(t.getDate()+1)}
   const on=jobs.map(a=>[a,dueOf(a)]).filter(x=>x[1]).map(([a,d])=>[a,d,D.filter(x=>x<=d).at(-1)||D[0]]),end=iso(t);
   $('#weeks').innerHTML=on.some(x=>x[1]<end)?`<div class="wk">${D.map(d=>`<div class="${d===iso(new Date())?'now':''}"><h3>${d===iso(new Date())?'Today':say(d,{weekday:'short',day:'numeric',month:'short'})}</h3><div>${on.filter(x=>x[2]===d&&x[1]<end).map(([a,x])=>`<button class="pin${left(x)<0?' late':''}" data-id="${E(a.id)}" data-open>${E(a.name||a.email)}<small>${E(things(a))}${left(x)<0?`, ${inDays(x)}`:''}</small></button>`).join('')}</div></div>`).join('')}</div>`:'';
-  $('#board').innerHTML=STEPS.map(([k,n,w])=>{const c=l.filter(a=>stepOf(a)===k),v=k==='done'&&!oldies?c.slice(0,6):c;return`<section class="col${c.length?'':' none'}" data-col="${k}" style="margin:0"><h2>${n}<span>${c.length}</span></h2><p>${w}</p>${v.map(ticket).join('')}${c.length>v.length?`<button class="btn fold" data-old>Show all ${c.length}</button>`:''}</section>`}).join('');
+  // every step has its own page too: there only its orders, with room for all of them
+  const one=only(),of=k=>l.filter(a=>stepOf(a)===k);$('#allt').textContent=one?one[1]:'All orders';$('#weeks').hidden=!!one;$('#board').classList.toggle('solo',!!one);
+  $('#steps').innerHTML=[['','All',l.length],...STEPS.map(([k,n])=>[k,n,of(k).length])].map(([k,n,c])=>{const me=(one?.[0]||'')===k;return`<a class="btn${me?' gold':''}" href="#orders${k&&'/'+k}"${me?' aria-current="page"':''}>${n} ${c}</a>`}).join('');
+  if(one){const c=of(one[0]);$('#next').textContent=c.length?one[2]:'Nothing here right now.';$('#board').innerHTML=c.map(ticket).join('')}
+  else $('#board').innerHTML=STEPS.map(([k,n,w])=>{const c=of(k);return`<section class="col${c.length?'':' none'}" data-col="${k}" style="margin:0"><h2><a href="#orders/${k}">${n}</a><span>${c.length}</span></h2><p>${w}</p>${c.slice(0,4).map(ticket).join('')}${c.length>1?`<a class="btn fold" href="#orders/${k}">See all ${c.length}</a>`:''}</section>`}).join('');
 }
 const showOne=a=>{const o=$('#one');o.dataset.id=a.id;$('#onein').innerHTML=full(a);if(!o.open)o.showModal();o.scrollTop=0;look_()};
-$('#all').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('old'in b.dataset){oldies=true;return drawAll()}const a=askOf(e);if(!a)return;if('open'in b.dataset)return showOne(a);if(b.dataset.step){b.disabled=true;plan(a,{stage:b.dataset.step}).catch(x=>{b.disabled=false;oops(x)})}});
+$('#all').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=askOf(e);if(!a)return;if('open'in b.dataset)return showOne(a);if(b.dataset.step){b.disabled=true;plan(a,{stage:b.dataset.step}).catch(x=>{b.disabled=false;oops(x)})}});
 const shutOne=()=>$('#one').close();$('#onex').onclick=shutOne;$('#one').addEventListener('click',e=>{if(e.target===e.currentTarget)shutOne()});$('#one').addEventListener('close',()=>{mp?.();$$('#one video').forEach(v=>v.pause());$('#onein').innerHTML='';drawAll()});
 // carry an order to another step
 $('#board').addEventListener('dragstart',e=>{const c=e.target.closest?.('.tk');if(!c)return;drag=askOf(e);e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',drag.no||'order');c.classList.add('held')});
@@ -198,7 +202,7 @@ $('#board').addEventListener('dragover',e=>{off();const c=colOf(e);if(c){e.preve
 $('#board').addEventListener('drop',e=>{const c=colOf(e);if(!c)return;e.preventDefault();plan(drag,{stage:c.dataset.col==='pay'?'':c.dataset.col}).catch(oops)});
 $('#board').addEventListener('dragend',()=>{drag=null;off();$$('.tk.held').forEach(c=>c.classList.remove('held'))});
 // the page has its own address, so the back button of the browser works
-function where(){const on=location.hash==='#orders',was=!$('#all').hidden;$('#all').hidden=!on;$('#desk').hidden=on;if($('#one').open)shutOne();if(on){if(!was)scrollTo(0,0)}else if(was)$(location.hash==='#s0'||!location.hash?'#s0':location.hash)?.scrollIntoView()}
+function where(){const on=/^#orders\b/.test(location.hash),was=!$('#all').hidden;$('#all').hidden=!on;$('#desk').hidden=on;if($('#one').open)shutOne();if(on){drawAll();scrollTo(0,0)}else if(was)$(location.hash==='#s0'||!location.hash?'#s0':location.hash)?.scrollIntoView()}
 addEventListener('hashchange',where);
 
 /* ---------- maintenance mode ---------- */
