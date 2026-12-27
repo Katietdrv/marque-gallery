@@ -52,7 +52,8 @@ export function orderLetter(shop, a) {
 }
 // everything is paid: one letter with the whole order
 export const allPaidLetter = (shop, a) => ({ subject: `We got your order and your payment ${a.no}`.trim(), html: sheet('We got your order', 'Your payment arrived and we are starting.', hello(a.name) + P('Thank you for choosing MARQUE. Your order and your payment arrived, and we are starting now.') +
-  lines(shop, a) + P('We count the working days from the moment we have everything from you. We send the finished work to this email.') + end) });
+  lines(shop, a) + P('We count the working days from the moment we have everything from you. We send the finished work to this email.') +
+  (a.yes ? P(`When you ordered, you accepted our <a href="${HOME}/terms" style="color:#a81c3f">terms and privacy</a> of ${esc(a.yes)} and asked us to begin right away. Everything is made specially for you, so there is no money back if you change your mind.`) : '') + end) });
 // they paid on Whop first and we do not have their idea yet
 export function paidLetter(shop, name, k) {
   const t = THING[k][0].toLowerCase();

@@ -35,7 +35,7 @@ export default async req => {
     const files = (Array.isArray(b.files) ? b.files : []).slice(0, FILES).map(f => ({ type: TYPE.test(f?.type) ? f.type : 'application/octet-stream', k: Math.min(PIECES, Math.max(1, parseInt(f?.k, 10) || 1)), size: Math.max(0, Number(f?.size) || 0) }));
     const it = (Array.isArray(b.it) ? b.it : []).slice(0, 20).map(x => ({ k: THING[x?.k] ? x.k : '', t: text(x?.t, 60), d: text(x?.d, 400), q: text(x?.q, 800), p: text(x?.p, 20), ln: (Array.isArray(x?.ln) ? x.ln : []).slice(0, 3).map(l => text(l, 200)), f: (Array.isArray(x?.f) ? x.f : []).filter(n => Number.isInteger(n) && n >= 0 && n < files.length).slice(0, FILES) }));
     if (!it.length || !text(b.email, 120)) return json({ error: 'Not possible.' }, 400);
-    const ask = { id: b.id, at: Date.now(), no: text(b.no, 20).replace(/[^\w-]/g, ''), name: text(b.name, 80), email: text(b.email, 120), note: text(b.note, 1500), total: text(b.total, 20), it, files };
+    const ask = { id: b.id, at: Date.now(), no: text(b.no, 20).replace(/[^\w-]/g, ''), name: text(b.name, 80), email: text(b.email, 120), note: text(b.note, 1500), total: text(b.total, 20), yes: b.yes === true ? '28 December 2026' : '', it, files }; // yes: the date of the terms this customer accepted
     // whoever paid on Whop first and orders after it: the payment finds its order here
     const free = await lonely(s, ask.email).catch(() => []), used = [];
     for (const i of it) { const n = i.k ? free.findIndex(p => p.k === i.k) : -1; if (n >= 0) { const [p] = free.splice(n, 1); i.paid = { at: p.at, amt: p.amt, id: p.id }; used.push(p) } }

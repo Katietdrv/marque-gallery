@@ -30,5 +30,5 @@ const SET={
   },
   off:[],
   changes:1,
-  refund:'You get your money back if we have not started yet. Once the first version is with you, we fix it together instead.'
+  refund:'No money back, because everything is made specially for you. If something is not right, we fix it together in your round of changes. Your legal rights stay the same.'
 };

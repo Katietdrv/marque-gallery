@@ -26,3 +26,11 @@ body.still #gl{display:none}body.still main{background:#0c0607 url(still.webp) c
 /* the title stays on top, so the button never lies over a field */
 #basket #bnow>h2{position:sticky;top:calc(-1*var(--pt,34px));z-index:2;margin:calc(-1*var(--pt,34px)) calc(-1*var(--px,38px)) 0;padding:var(--pt,34px) 150px 14px var(--px,38px);background:linear-gradient(#5d0f27 calc(100% - 14px),#5d0f2700)}
 #basket,#basket .silk{outline:0!important}#basket .bend{background:linear-gradient(#1b050b00,#1b050b 22px)!important}
+
+/* the little yes before an order */
+#order .yes{display:flex;align-items:flex-start;gap:12px;margin-top:20px;font-size:14px;line-height:1.5;font-weight:500;color:#f3dfe3;cursor:pointer}
+#order .yes input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:0;padding:0;border:1px solid #ffffff80;border-radius:7px;background:#ffffff0d;cursor:pointer;display:grid;place-items:center;transition:background .2s,border-color .2s}
+#order .yes input::after{content:"";width:6px;height:11px;margin-top:-3px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .18s}
+#order .yes input:checked{background:#a81c3f;border-color:#ffffffb3}#order .yes input:checked::after{transform:rotate(45deg) scale(1)}
+#order .yes input:focus-visible{outline:2px solid #fff;outline-offset:3px}#order .yes a{color:#fff;text-underline-offset:3px}
+#order .yes input{min-height:0}#order .yes.miss input{border-color:#ff8aa0;animation:miss .5s}#order .yn{margin:7px 0 0 34px;font-size:13.5px;color:#ffb3c1}#order .yn:empty{display:none}
