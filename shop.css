@@ -86,3 +86,5 @@
 @media(max-width:900px){#pg_reel:not(.w) .strip,#pg_site .strip{grid-template-columns:minmax(0,1fr)}.strip .mineb{justify-self:start}#own .card_{border-radius:28px;padding:20px 18px}#own .mine textarea{min-height:84px}#own .of{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){#own[open] .card_{animation:none}}
 @media(max-width:1180px) and (min-width:901px){#pg_reel .strip,#pg_site .strip{background:linear-gradient(#0c060700,#0c0607e0 26%,#0c0607 60%)}}
+/* a narrow window: the column gets more room, nothing is cut */
+@media(max-width:1180px) and (min-width:901px){#pg_posts .scr{width:min(59.5vw,660px);grid-template-columns:minmax(262px,1fr) minmax(0,300px)}#pg_posts::before{inset:0 0 0 24%}#pg_posts .info{overflow-x:hidden}#pg_posts #snum{gap:6px}#pg_posts #snum small{font-size:12.5px}#pg_posts .lk input{padding:0 14px;font-size:14px}#splain>div{max-width:34vw}}

@@ -5,7 +5,7 @@
    2. READY: the estimate for each thing, in your own words. Backstage can change all of this.
    3. CHANGES and REFUND: what the client reads before sending the order.
 
-   In Whop, set "Redirect after checkout" to: https://marque-studio.netlify.app/#thank-you */
+   In Whop, set "Redirect after checkout" to: https://marque.gallery/#thank-you */
 const SET={
   whop:{
     posts3:'', posts6:'', posts9:'',
@@ -29,6 +29,6 @@ const SET={
     site:{t:'The websites',l:'Drag to look around and press the one you like.',g:'You get the design: one index.html file, ready to open. Hosting, payments, logins and other backend work are not included.',m:'Same design, your identity. Your name, your photos, your colours and your words.'}
   },
   off:[],
-  changes:2,
+  changes:1,
   refund:'You get your money back if we have not started yet. Once the first version is with you, we fix it together instead.'
 };
