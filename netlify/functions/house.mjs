@@ -20,7 +20,7 @@ const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim()
 
 async function read(s) {
   const e = await s.getWithMetadata('list', { type: 'json' });
-  return { list: { items: [], hide: [], order: {}, shop: null, noshop: [], ...(e?.data || {}) }, etag: e?.etag };
+  return { list: { items: [], hide: [], order: {}, shop: null, noshop: [], closed: 0, ...(e?.data || {}) }, etag: e?.etag };
 }
 // change the list safely, also when two windows are open
 async function change(s, fn) {
@@ -74,7 +74,7 @@ export default async req => {
   // what hangs in the house, for everyone
   if (what === 'house' && req.method === 'GET') {
     const { list } = await read(s);
-    return json({ items: list.items, hide: list.hide, order: list.order, shop: list.shop, noshop: list.noshop }, 200, { 'cache-control': 'public, max-age=0, must-revalidate', 'netlify-cdn-cache-control': 'public, max-age=20' });
+    return json({ items: list.items, hide: list.hide, order: list.order, shop: list.shop, noshop: list.noshop, closed: !!list.closed }, 200, { 'cache-control': 'public, max-age=0, must-revalidate', 'netlify-cdn-cache-control': 'public, max-age=20' });
   }
 
   // from here on: only backstage
@@ -200,11 +200,26 @@ export default async req => {
     const r = await change(s, l => { l.shop = shop });
     return json(r.error ? r : r.list, r.error ? 409 : 200);
   }
+  // maintenance mode: visitors see the page soon.html instead of the house
+  if (what === 'closed') {
+    const r = await change(s, l => { l.closed = b.on ? l.closed || Date.now() : 0 });
+    return json(r.error ? r : r.list, r.error ? 409 : 200);
+  }
+  // our own plan for an order: where it stands, when it should be ready and a note for us. The customer never sees it
+  if (what === 'askplan') {
+    const x = ASK.test(b.id || '') && await edit(s, 'asks/' + b.id, a => {
+      const p = a.plan = { ...a.plan };
+      if (['', 'do', 'work', 'sent', 'done'].includes(b.stage)) { a.done = b.stage === 'done'; p.stage = a.done ? '' : b.stage; p.at = Date.now() }
+      if (b.due === '' || /^20\d\d-\d\d-\d\d$/.test(b.due || '')) p.due = b.due;
+      if (typeof b.memo === 'string') p.memo = b.memo.replace(/[\u0000-\u0009\u000b-\u001f<>]/g, ' ').trim().slice(0, 1000);
+    });
+    return x ? json({ plan: x.plan, done: !!x.done }) : json({ error: 'Not found' }, 404);
+  }
   if (what === 'askdone') {
     const k = 'asks/' + b.id, x = ASK.test(b.id || '') && await s.get(k, { type: 'json' });
     if (!x) return json({ error: 'Not found' }, 404);
     if (b.del) { const { blobs } = await s.list({ prefix: `askfile/${b.id}/` }); await Promise.all([s.delete(k), ...blobs.map(f => s.delete(f.key))]) }
-    else await s.setJSON(k, { ...x, done: !!b.on });
+    else await edit(s, k, a => { a.done = !!b.on });
     return json({ ok: true });
   }
   // a payment that came with another email: say by hand that this one is paid
@@ -233,4 +248,4 @@ export default async req => {
   return json({ error: 'Not found' }, 404);
 };
 
-export const config = { path: ['/api/house', '/api/backstage', '/api/start', '/api/add', '/api/text', '/api/order', '/api/hide', '/api/shop', '/api/show', '/api/look', '/api/page', '/api/delete', '/api/asked', '/api/askdone', '/api/askpaid', '/api/paygone', '/api/askfile/*', '/api/file/*', '/media/*'] };
+export const config = { path: ['/api/house', '/api/backstage', '/api/start', '/api/add', '/api/text', '/api/order', '/api/hide', '/api/shop', '/api/show', '/api/look', '/api/page', '/api/delete', '/api/asked', '/api/askdone', '/api/askplan', '/api/closed', '/api/askpaid', '/api/paygone', '/api/askfile/*', '/api/file/*', '/media/*'] };

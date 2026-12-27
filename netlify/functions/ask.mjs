@@ -1,7 +1,7 @@
 // Orders with their photos and videos. Anyone can hand one in, only Backstage can open them.
 import { getStore } from '@netlify/blobs';
 import { randomUUID } from 'node:crypto';
-import { fromHere, json, ready, stamp, stampIsRight, paykey, paykeyIsRight } from '../lib/door.mjs';
+import { isAdmin, fromHere, json, ready, stamp, stampIsRight, paykey, paykeyIsRight } from '../lib/door.mjs';
 import { THING, tariff, planOf, price, days, link, newLetter, send, lonely, edit, thanks_ } from '../lib/post.mjs';
 
 const ID = /^[0-9a-z]{8,11}-[0-9a-f-]{36}$/, TYPE = /^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime))$/;
@@ -14,6 +14,8 @@ export default async req => {
   if (!fromHere(req)) return json({ error: 'Wrong address.' }, 403);
   if (!ready()) return json({ error: 'setup' }, 503);
   if (what === 'start') {
+    // maintenance mode: no new orders, except our own tests
+    if ((await s.get('list', { type: 'json' }))?.closed && !isAdmin(req)) return json({ error: 'closed' }, 503);
     const [a, b] = await Promise.all([s.list({ prefix: 'askfile/' }), s.list({ prefix: 'asks/' })]);
     if (a.blobs.length > ROOM || b.blobs.length > WAITING) return json({ error: 'full' }, 409);
     const id = Date.now().toString(36) + '-' + randomUUID();

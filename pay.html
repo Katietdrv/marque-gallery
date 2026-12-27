@@ -1,5 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Payment, MARQUE</title>
+<script>/* maintenance mode: it needs nothing from the house, so it also works when the house has a bug */
+(()=>{let own='',last=0;try{if(/[?&]look\b/.test(location.search))sessionStorage.mqlook=1;own=sessionStorage.mqlook}catch{}
+window.CLOSED=async()=>{last=Date.now();try{const r=await fetch('/api/house');if(!r.ok||!(await r.json()).closed){document.documentElement.classList.remove('shut');return false}if(own&&(await fetch('/api/backstage')).ok){document.documentElement.classList.add('shut');return false}}catch{return false}location.replace('/soon');return true};
+if(!/[?&]status=/.test(location.search))CLOSED() /* whoever comes back from a payment always sees the thank you */})()</script>
+<style>.shut body::after{content:"Maintenance mode is on. Only you can see this.";position:fixed;z-index:99;left:50%;top:74px;transform:translateX(-50%);background:#fff;color:#5a0a1d;font:600 13px/1.3 Montserrat,sans-serif;padding:8px 16px;border-radius:99px;pointer-events:none;width:max-content;max-width:90vw;text-align:center}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&family=Limelight&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}

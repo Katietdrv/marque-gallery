@@ -1,5 +1,5 @@
 /* The palace: a 3D engine and five places. x is left-right, y is up, z is front-back, in metres.
-   0 foyer, 1 art room, 2 cinema, 3 drawing room, 4 forecourt outside.
+   0 foyer, 1 art room, 2 cinema, 3 showroom, 4 forecourt outside.
    The light in light.webp and palace.txt was calculated for exactly this geometry. If walls or furniture move, it has to be calculated again. */
 const cv=$('#gl'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
 const HOUSE={can:!!gl,ready:false,room:4,onhover(){},onpick(){},onroom(){},onload(){},play:0,push:0,sl:[0,0,0],peek:0};
@@ -140,7 +140,7 @@ place(0,0);
 /* ---------- small pictures drawn here: signs, posters, glass ---------- */
 const g1='#dcb878',S=(k,t,z=136,fg='#fff3dc',bg='#140609')=>draw(k,1024,256,c=>{c.fillStyle=bg;c.fillRect(0,0,1024,256);c.strokeStyle=g1;c.lineWidth=8;c.strokeRect(10,10,1004,236);c.lineWidth=2;c.strokeRect(24,24,976,208);txt(c,t,512,128+z*.35,`400 $ ${LI}`,z,fg,'center',930)});
 const fan=(c,x,y,r,n,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw;for(let i=0;i<=n;i++){const a=PI+i/n*PI;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);c.stroke()}for(const q of[.34,.67,1]){c.beginPath();c.arc(x,y,r*q,PI,0);c.stroke()}};
-const signs=()=>{S('s1','Art Room');S('s2','Cinema');S('s3','Drawing Room');S('s0','Foyer');S('shop','The Shop');S('sy','Your work goes here',96);SEQ.t.forEach(s=>S('n'+s,SITES[HOUSE.at('t',s)].n,118));
+const signs=()=>{S('s1','Art Room');S('s2','Cinema');S('s3','Showroom');S('s0','Foyer');S('shop','The Shop');S('sy','Your work goes here',96);SEQ.t.forEach(s=>S('n'+s,SITES[HOUSE.at('t',s)].n,118));
   draw('sbig',2048,512,c=>{c.fillStyle='#000';c.fillRect(0,0,2048,512);c.font=`400 390px ${LI}`;c.textAlign='center';const w=c.measureText('MARQUE').width;c.save();c.translate(1024,390);c.scale(Math.min(1,1900/w),1);c.shadowColor='#ff2a55';c.shadowBlur=46;c.fillStyle='#ff3b62';c.fillText('MARQUE',0,0);c.shadowBlur=0;c.fillStyle='#fff1e0';c.fillText('MARQUE',0,0);c.lineWidth=5;c.strokeStyle='#ff5a7a';c.strokeText('MARQUE',0,0);c.restore()});
   draw('logow',512,128,c=>{c.fillStyle='#000';c.fillRect(0,0,512,128);txt(c,'MARQUE',256,96,`400 $ ${LI}`,86,'#fff','center',490)});
   draw('yours',512,512,(c,w)=>{c.fillStyle='#f6f1ec';c.fillRect(0,0,w,w);c.save();c.scale(1,.8);c.strokeStyle='#b8935a';c.lineWidth=3;c.strokeRect(26,32,460,576);fan(c,256,420,150,14,'#d8bd8c',2);txt(c,'Your product',256,500,`400 $ ${LI}`,56,'#5a0a1d','center');txt(c,'here',256,562,`400 $ ${LI}`,56,'#5a0a1d','center');c.restore()})};
@@ -299,17 +299,18 @@ function particles(VP,from,mir,plane,szk){const v=[];const P=(x,y,z,s,r,g,b,a)=>
   if(!v.length)return;gl.useProgram(PTS.p);gl.uniformMatrix4fv(PTS.u.VP,false,VP);gl.uniform1f(PTS.u.sz,szk);gl.uniform1f(PTS.u.plane,plane);gl.uniform1f(PTS.u.mir,mir?-1:1);gl.bindVertexArray(PV);gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);gl.drawArrays(gl.POINTS,0,v.length/8);CP=null}
 /* ---------- the guests ----------
    Real bodies with real movements (people folder), moved by their bones. They arrive after the house is ready. */
+const HX=4.17,HZ=6.5; // the host stands behind the shop desk
 const GUESTS=[
  // outside: two bodyguards beside the gate
  {a:1,r:4,x:-3.3,z:12.35,y:0,t:.1,w:1,say:'You are on the list. Go right in.'},{a:2,r:4,x:3.3,z:12.35,y:0,t:-.1,w:1,say:'Good evening. Lovely to see you.'},
  // foyer: pianist, host behind the desk, two guests and a waiter at the champagne
- {a:0,r:0,px:1,say:'He only plays for people with good taste.'},{a:7,r:0,x:2.75,z:5.35,t:-2.2,w:1,say:'Welcome to MARQUE. The shop is right here.',shop:1},
+ {a:0,r:0,px:1,say:'He only plays for people with good taste.'},{a:7,r:0,x:HX,z:HZ,t:-2.9,w:1,say:'Welcome to MARQUE. The shop is right here.',shop:1},
  {a:5,r:0,x:-2.95,z:-1.55,t:1.15,g:1,say:'Try the champagne.'},{a:8,r:0,x:-2.05,z:-1.25,t:-1.0,g:1,say:'I came for the posters. I stayed for the party.'},{a:4,r:0,x:3.0,z:-2.4,t:-.45,w:1,say:'Champagne?'},
  // art room
  {a:10,r:1,x:-17.45,z:-8.35,t:Math.PI,say:'I could look at this one for an hour.'},{a:12,r:1,x:-23.75,z:.15,t:.95,say:'It looks even better up close.'},{a:15,r:1,x:-22.75,z:.3,t:-1.25,say:'Who made this?'},{a:14,r:1,x:-31.1,z:-8.2,t:Math.PI-.25,say:'I want that one on my wall.'},{a:18,r:1,x:-27.25,z:.35,t:.2,say:'Shh. I am thinking.'},{a:3,r:1,x:-12.2,z:-8.0,t:-2.1,w:1,say:'Our posters. The empty frame at the end is yours.'},
  // cinema, by seat
  {a:11,r:2,s:'A3'},{a:17,r:2,s:'A7'},{a:6,r:2,s:'B2'},{a:9,r:2,s:'B8'},{a:16,r:2,s:'B9'},{a:13,r:2,s:'D8'},{a:19,r:2,s:'D3'},
- // drawing room
+ // showroom
  {a:4,r:3,x:1.5,z:-23.3,t:-.1,w:1,say:'Every wall is a website. Press the one you like.'},{a:9,r:3,so:1,say:'The red one is mine.'}];
 let CROWD=null,BT=null;const BW=64*3,BH=32,BD=new Float32Array(BW*4);
 const PPL=prog(`in vec3 P,N;in vec2 U;in uvec4 I;in vec4 W;uniform highp sampler2D BN;uniform mat4 VP;uniform float row,plane,mir;uniform vec4 pos;out vec3 w,n;out vec2 u;out float h;

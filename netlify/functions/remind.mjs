@@ -2,7 +2,9 @@
 import { store, THING, tariff, planOf, orderLetter, send, edit } from '../lib/post.mjs';
 
 export default async () => {
-  const s = store(), { blobs } = await s.list({ prefix: 'asks/' }), now = Date.now(), shop = await tariff(s);
+  const s = store();
+  if ((await s.get('list', { type: 'json' }))?.closed) return new Response('closed'); // maintenance mode: nobody is sent to a closed door
+  const { blobs } = await s.list({ prefix: 'asks/' }), now = Date.now(), shop = await tariff(s);
   // the time is in the name of the order, so only the last day has to be opened
   const l = blobs.map(b => b.key).filter(k => { const age = now - parseInt(k.slice(5), 36); return age > 20 * 6e4 && age < 864e5 });
   for (const key of l.slice(0, 40)) {
