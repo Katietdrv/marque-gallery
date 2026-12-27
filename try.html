@@ -10,36 +10,40 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:clamp(
 h1{font:500 clamp(38px,5vw,60px)/1.05 "Bodoni Moda",serif;margin:0 0 14px;text-wrap:balance}.lead{margin:0;color:#f6e6e9;max-width:42ch}
 ul{list-style:none;margin:32px 0 0;padding:0}li{border-top:1px solid #ffffff26;padding:18px 0;display:flex;justify-content:space-between;gap:20px}li b{font:500 22px/1.25 "Bodoni Moda",serif;display:block}li span{display:block;font-size:14px;color:#ecd3d9}li .q{white-space:pre-line;overflow-wrap:anywhere}li .pr{font-size:17px;color:#fff;font-weight:600;white-space:nowrap}li.ok .pr{color:#bff0cd}
 .small{font-size:14px;color:#ecd3d9;margin-top:26px}.small a{color:#ffb9c6;text-underline-offset:3px}
+.hint{margin:-4px 6px 12px;font-size:13.5px;line-height:1.5;color:#d9bfc4}
 .till{background:#1b090e;border-radius:22px;padding:22px clamp(12px,2vw,22px);box-shadow:0 30px 80px #0008;min-height:420px}.till h2{font:500 26px/1.2 "Bodoni Moda",serif;margin:4px 6px 14px}.till .wait{padding:10px 6px;color:#ecd3d9}
 .btn{display:inline-block;font:italic 500 18px/1 "Bodoni Moda",serif;color:#fff;background:#a81c3f;border:0;border-radius:99px;padding:15px 26px;text-decoration:none;cursor:pointer}.btn:hover{background:#fff;color:#140508}a:focus-visible,.btn:focus-visible{outline:2px solid #fff;outline-offset:4px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:26px;padding-top:12px}.till{min-height:360px;margin:0 -6px}ul{margin-top:20px}li{padding:13px 0}}
 </style></head><body><div class="silk"></div>
 <header><a class="logo" href="/">MARQUE</a><a class="back" href="/">Back to the house</a></header>
 <main><section><h1 id="h">One moment</h1><p class="lead" id="l"></p><ul id="u"></ul><p class="small" id="s" hidden>Questions? Write to <a href="mailto:hello@marque.gallery">hello@marque.gallery</a>. Here are our <a href="/terms" target="_blank">terms and privacy</a>.</p></section>
-<section class="till" id="t" hidden><h2 id="th"></h2><div id="w"></div><p class="wait" id="wt">Opening the safe payment.</p></section></main>
+<section class="till" id="t" hidden><h2 id="th"></h2><p class="hint">You do not need an account. If Whop asks for a code, choose “Continue without signing in”.</p><div id="w"></div><p class="wait" id="wt">Opening the safe payment.</p></section></main>
 <script>
 (()=>{ // closed in, because Whop's own script uses short names too
 const $=q=>document.getElementById(q),Q=new URLSearchParams(location.search),o=Q.get('o')||'',k=Q.get('k')||'';let B=null;
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
 const bill=async()=>{const r=await fetch('/api/ask/bill',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:o,k})});if(!r.ok)throw r.status;return r.json()};
 const open_=()=>B.it.filter(i=>!i.paid&&(i.plan||i.link));
-const paidNow=()=>{B.it.forEach(i=>{if(i.plan||i.link)i.paid=true});draw()};
+// one payment holds each thing once; the same thing twice is paid in a second payment
+const batch=()=>open_().filter((i,n,l)=>l.findIndex(j=>(j.plan||j.link)===(i.plan||i.link))===n);
+const paidNow=()=>{batch().forEach(i=>{i.paid=true});draw()};
 function draw(){const l=open_(),first=(B.name||'').trim().split(/\s+/)[0].slice(0,30);
   $('u').replaceChildren(...B.it.map(i=>{const li=el('li',i.paid?'ok':''),d=el('div');d.append(el('b','',i.t),el('span','','Estimate: '+i.days));if(i.q)d.append(el('span','q',i.q));li.append(d,el('span','pr',i.paid?'Paid':i.price));return li}));$('s').hidden=false;
   if(!l.length){$('t').hidden=true;$('h').textContent=`Thank you${first?', '+first:''}.`;$('l').textContent=`Everything is paid and we are starting now. We are sending an email to ${B.email}. If you do not see it in a few minutes, look in your spam folder.`;document.querySelector('main').style.gridTemplateColumns='minmax(0,680px)';scrollTo(0,0);return}
-  $('h').textContent=`Almost there${first?', '+first:''}.`;$('l').textContent=/^(failed|canceled)$/.test(Q.get('status')||'')?'The payment did not go through and nothing was charged. You can try again here.':'We have your order and your idea. We begin as soon as it is paid.';till(l)}
-function till(l){const w=$('w'),wt=$('wt');$('t').hidden=false;$('th').textContent='Your payment';wt.hidden=false;
+  $('h').textContent=`Almost there${first?', '+first:''}.`;$('l').textContent=B.it.some(i=>i.paid)?'Thank you, the first part is paid. One more payment and we begin.':/^(failed|canceled)$/.test(Q.get('status')||'')?'The payment did not go through and nothing was charged. You can try again here.':'We have your order and your idea. We begin as soon as it is paid.';till(l)}
+function till(l){const w=$('w'),wt=$('wt');$('t').hidden=false;const now=batch(),more=l.length-now.length;$('th').textContent=more?'Your payment, part one':'Your payment';wt.hidden=false;
   // when the payment does not open here, everybody can still pay on Whop
   let up=false;const other=()=>{if(up)return;up=true;wt.hidden=false;wt.textContent='The payment did not open here. You can pay safely on Whop instead, with the same email.';w.replaceChildren(...l.map(i=>{const a=el('a','btn','Pay '+i.price+(l.length>1?' for '+i.t.toLowerCase():''));a.href=i.plan?`https://whop.com/checkout/${i.plan}/?email=${encodeURIComponent(B.email)}`:i.link;a.style.margin='4px 6px 8px 0';return a}))};
   if(l.some(i=>!i.plan))return other();
-  const items=[...new Set(l.map(i=>i.plan))].map(plan=>({plan,quantity:l.filter(i=>i.plan===plan).length})),back=new URL(location.pathname,location.href);back.searchParams.set('o',o);back.searchParams.set('k',k);
+  const items=now.map(i=>({plan:i.plan,quantity:1})),back=new URL(location.pathname,location.href);back.searchParams.set('o',o);back.searchParams.set('k',k);back.searchParams.set('n',l.length);
+  w.replaceChildren();delete w.dataset.ready;
   const s=document.createElement('script');s.src='https://cdn.whop.com/elements/amber/elements.js';s.dataset.whopElements='';s.onerror=other;setTimeout(()=>{if(!w.dataset.ready)other()},20000);
-  s.onload=()=>{try{const c=window.WhopElements({appearance:LOOK}).checkout.create({...(items.length>1||items[0].quantity>1?{items}:{plan:items[0].plan}),metadata:{order_id:o},returnUrl:back.href,appearance:LOOK,locale:'en',onComplete:e=>{if(e.result==='payment')setTimeout(paidNow,900)}});
+  const go=()=>{try{const c=window.WhopElements({appearance:LOOK}).checkout.create({...(items.length>1?{items}:{plan:items[0].plan}),metadata:{order_id:o},returnUrl:back.href,appearance:LOOK,locale:'en',onComplete:e=>{if(e.result==='payment')setTimeout(paidNow,900)}});
     c.create('checkout',{buyerEmail:B.email,defaultValues:{billingDetails:{name:B.name}},onReady:()=>{w.dataset.ready=1;wt.hidden=true},onError:e=>{console.error('Whop',e&&e.message);if(!w.dataset.ready)other()}}).mount('#w')}catch(e){console.error('Whop',e&&e.message);other()}};
-  document.head.append(s)}
+  s.onload=go;if(window.WhopElements)go();else document.head.append(s)}
 const LOOK={theme:{appearance:'dark',accentColor:'ruby',grayColor:'mauve'},variables:{'--radius':'14px'},classes:{'whop-CheckoutPayButton':{borderRadius:'99px',backgroundColor:'#7d1229',color:'#ffffff'},'whop-CheckoutCollection':{backgroundColor:'#1f080d'},'whop-Checkout':{backgroundColor:'#1f080d'}}};
 const T={posts3:['3 posts','€19.99','plan_MENFbsPPfF3H4'],posts6:['6 posts','€29.99','plan_ldKBxQf9F5n19'],posts9:['9 posts','€39.99','plan_AxOGoOFDC18hR'],reel5:['5 second reel','€19.99','plan_PRelQw8p82Xe6'],reel10:['10 second reel','€29.99','plan_9KA7lMvKAgIl3'],reel15:['15 second reel','€39.99','plan_VXSVcv4K9DQSI'],website:['Website design','€89.99','plan_6eSNrvrSrwqqf']};
 (async()=>{try{B={name:'Anna Petrova',email:Q.get('e')||'anna.petrova.marque.test@example.org',it:(Q.get('t')||'posts3').split(',').map(k=>({k,t:T[k][0],price:T[k][1],plan:T[k][2],days:'3 to 4 working days',q:'Black and gold, slow and warm',link:''}))}}catch(e){$('h').textContent=e===404?'We cannot find this order.':'That did not work.';$('l').textContent=e===404?'The link may be cut off or old. Write to hello@marque.gallery and we help you.':'Please open the link once more in a minute.';$('s').hidden=false;return}
-  if(Q.get('status')==='succeeded')return paidNow();draw()})();
+  if(Q.get('status')==='succeeded'&&!(open_().length<Q.get('n')))return paidNow();draw()})();
 })();
 </script></body></html>
