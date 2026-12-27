@@ -2,6 +2,7 @@
 import { getStore } from '@netlify/blobs';
 import { randomUUID } from 'node:crypto';
 import { isAdmin, fromHere, json } from '../lib/door.mjs';
+import { lonely, edit } from '../lib/post.mjs';
 
 const ASK = /^[0-9a-z]{8,11}-[0-9a-f-]{36}$/;
 const ID = /^[0-9a-f-]{36}$/, FILE = /^(wall\.jpg|full\.jpg|strip\.jpg|loop|v\d{1,2})$/;
@@ -87,7 +88,7 @@ export default async req => {
     const old = f.blobs.filter(b => { const id = b.key.split('/')[1]; return !have.has(id) && Date.now() - parseInt(id, 36) > 108e5 }).slice(0, 60);
     await Promise.all(old.map(b => s.delete(b.key)));
     const l = await Promise.all([...have].sort().reverse().slice(0, 100).map(id => s.get('asks/' + id, { type: 'json' })));
-    return json({ asks: l.filter(Boolean) });
+    return json({ asks: l.filter(Boolean), pays: (await lonely(s)).slice(0, 50), posts: !!Netlify.env.get('RESEND_API_KEY'), whop: !!Netlify.env.get('WHOP_WEBHOOK_SECRET') });
   }
   if (what === 'askfile' && req.method === 'GET') {
     const [, , id, n, i] = way;
@@ -206,6 +207,15 @@ export default async req => {
     else await s.setJSON(k, { ...x, done: !!b.on });
     return json({ ok: true });
   }
+  // a payment that came with another email: say by hand that this one is paid
+  if (what === 'askpaid') {
+    const n = Number(b.n), x = ASK.test(b.id || '') && await edit(s, 'asks/' + b.id, a => { const i = a.it[n]; if (!i) return false; if (b.on) i.paid ||= { at: Date.now(), amt: '', id: '' }; else delete i.paid });
+    return x ? json({ it: x.it }) : json({ error: 'Not found' }, 404);
+  }
+  if (what === 'paygone') {
+    if (!/^[\w-]{1,70}$/.test(b.id || '')) return json({ error: 'Not found' }, 404);
+    return json({ ok: !!(await edit(s, 'pay/' + b.id, p => { p.ask = 'hand' })) });
+  }
   if (what === 'show') {
     const key = text(b.key, 60), r = await change(s, l => { l.noshop = l.noshop.filter(x => x !== key); if (!b.on && key) l.noshop.push(key) });
     return json(r.error ? r : r.list, r.error ? 409 : 200);
@@ -223,4 +233,4 @@ export default async req => {
   return json({ error: 'Not found' }, 404);
 };
 
-export const config = { path: ['/api/house', '/api/backstage', '/api/start', '/api/add', '/api/text', '/api/order', '/api/hide', '/api/shop', '/api/show', '/api/look', '/api/page', '/api/delete', '/api/asked', '/api/askdone', '/api/askfile/*', '/api/file/*', '/media/*'] };
+export const config = { path: ['/api/house', '/api/backstage', '/api/start', '/api/add', '/api/text', '/api/order', '/api/hide', '/api/shop', '/api/show', '/api/look', '/api/page', '/api/delete', '/api/asked', '/api/askdone', '/api/askpaid', '/api/paygone', '/api/askfile/*', '/api/file/*', '/media/*'] };

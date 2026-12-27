@@ -88,3 +88,4 @@
 @media(max-width:1180px) and (min-width:901px){#pg_reel .strip,#pg_site .strip{background:linear-gradient(#0c060700,#0c0607e0 26%,#0c0607 60%)}}
 /* a narrow window: the column gets more room, nothing is cut */
 @media(max-width:1180px) and (min-width:901px){#pg_posts .scr{width:min(59.5vw,660px);grid-template-columns:minmax(262px,1fr) minmax(0,300px)}#pg_posts::before{inset:0 0 0 24%}#pg_posts .info{overflow-x:hidden}#pg_posts #snum{gap:6px}#pg_posts #snum small{font-size:12.5px}#pg_posts .lk input{padding:0 14px;font-size:14px}#splain>div{max-width:34vw}}
+#hero .foot_{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:16px;font-size:13.5px}#hero .foot_ a{pointer-events:auto;color:#fff;text-decoration:none;padding:10px 0;border-bottom:0}#hero .foot_ a:hover{color:#ffc2cd;text-decoration:underline;text-underline-offset:4px}#know a{color:inherit;text-underline-offset:3px}

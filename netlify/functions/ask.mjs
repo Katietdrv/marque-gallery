@@ -2,6 +2,7 @@
 import { getStore } from '@netlify/blobs';
 import { randomUUID } from 'node:crypto';
 import { fromHere, json, ready, stamp, stampIsRight } from '../lib/door.mjs';
+import { THING, tariff, orderLetter, newLetter, send, lonely, edit } from '../lib/post.mjs';
 
 const ID = /^[0-9a-z]{8,11}-[0-9a-f-]{36}$/, TYPE = /^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime))$/;
 const PIECE = 4.4e6, FILES = 60, PIECES = 20, ROOM = 700, WAITING = 400; // at most about 3 GB of files at a time
@@ -32,10 +33,22 @@ export default async req => {
     let b; try { b = JSON.parse((await req.text()).slice(0, 6e4)) } catch { return json({ error: 'Not possible.' }, 400) }
     if (!(await open(b.id, b.sig))) return json({ error: 'Not possible.' }, 400);
     const files = (Array.isArray(b.files) ? b.files : []).slice(0, FILES).map(f => ({ type: TYPE.test(f?.type) ? f.type : 'application/octet-stream', k: Math.min(PIECES, Math.max(1, parseInt(f?.k, 10) || 1)), size: Math.max(0, Number(f?.size) || 0) }));
-    const it = (Array.isArray(b.it) ? b.it : []).slice(0, 20).map(x => ({ t: text(x?.t, 60), d: text(x?.d, 400), q: text(x?.q, 800), p: text(x?.p, 20), ln: (Array.isArray(x?.ln) ? x.ln : []).slice(0, 3).map(l => text(l, 200)), f: (Array.isArray(x?.f) ? x.f : []).filter(n => Number.isInteger(n) && n >= 0 && n < files.length).slice(0, FILES) }));
+    const it = (Array.isArray(b.it) ? b.it : []).slice(0, 20).map(x => ({ k: THING[x?.k] ? x.k : '', t: text(x?.t, 60), d: text(x?.d, 400), q: text(x?.q, 800), p: text(x?.p, 20), ln: (Array.isArray(x?.ln) ? x.ln : []).slice(0, 3).map(l => text(l, 200)), f: (Array.isArray(x?.f) ? x.f : []).filter(n => Number.isInteger(n) && n >= 0 && n < files.length).slice(0, FILES) }));
     if (!it.length || !text(b.email, 120)) return json({ error: 'Not possible.' }, 400);
-    await s.setJSON('asks/' + b.id, { id: b.id, at: Date.now(), no: text(b.no, 20), name: text(b.name, 80), email: text(b.email, 120), note: text(b.note, 1500), total: text(b.total, 20), it, files }, { onlyIfNew: true });
-    return json({ ok: true });
+    const ask = { id: b.id, at: Date.now(), no: text(b.no, 20).replace(/[^\w-]/g, ''), name: text(b.name, 80), email: text(b.email, 120), note: text(b.note, 1500), total: text(b.total, 20), it, files };
+    // whoever paid on Whop first and orders after it: the payment finds its order here
+    const free = await lonely(s, ask.email).catch(() => []), used = [];
+    for (const i of it) { const n = i.k ? free.findIndex(p => p.k === i.k) : -1; if (n >= 0) { const [p] = free.splice(n, 1); i.paid = { at: p.at, amt: p.amt, id: p.id }; used.push(p) } }
+    if ((await s.setJSON('asks/' + b.id, ask, { onlyIfNew: true }))?.modified === false) return json({ ok: true });
+    await Promise.all(used.map(p => edit(s, 'pay/' + p.id, x => { x.ask = b.id })));
+    // the order is safe. Now the letters
+    let mail = false;
+    try {
+      if (it.some(i => i.k)) mail = await send(s, ask.email, orderLetter(await tariff(s), ask), 'order-' + b.id);
+      if (mail) await edit(s, 'asks/' + b.id, x => { x.wrote = { ...x.wrote, order: Date.now() } });
+      await send(s, '', newLetter(ask), 'new-' + b.id);
+    } catch (e) { console.error(e?.message) }
+    return json({ ok: true, mail });
   }
   return json({ error: 'Not found' }, 404);
 };
