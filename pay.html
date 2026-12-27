@@ -37,7 +37,7 @@ function till(l){const w=$('w'),wt=$('wt');$('t').hidden=false;$('th').textConte
   s.onload=()=>{try{const c=window.WhopElements({appearance:LOOK}).checkout.create({...(items.length>1||items[0].quantity>1?{items}:{plan:items[0].plan}),metadata:{order_id:o},returnUrl:back.href,appearance:LOOK,locale:'en',onComplete:e=>{if(e.result==='payment')setTimeout(paidNow,900)}});
     c.create('checkout',{buyerEmail:B.email,defaultValues:{billingDetails:{name:B.name}},onReady:()=>{w.dataset.ready=1;wt.hidden=true},onError:e=>{console.error('Whop',e&&e.message);if(!w.dataset.ready)other()}}).mount('#w')}catch(e){console.error('Whop',e&&e.message);other()}};
   document.head.append(s)}
-const LOOK={theme:{appearance:'dark',accentColor:'ruby',grayColor:'mauve'},variables:{'--radius':'14px'},classes:{'whop-CheckoutPayButton':{borderRadius:'99px'}}};
+const LOOK={theme:{appearance:'dark',accentColor:'ruby',grayColor:'mauve'},variables:{'--radius':'14px'},classes:{'whop-CheckoutPayButton':{borderRadius:'99px',backgroundColor:'#7d1229',color:'#ffffff'},'whop-CheckoutCollection':{backgroundColor:'#1f080d'},'whop-Checkout':{backgroundColor:'#1f080d'}}};
 (async()=>{try{B=await bill()}catch(e){$('h').textContent=e===404?'We cannot find this order.':'That did not work.';$('l').textContent=e===404?'The link may be cut off or old. Write to hello@marque.gallery and we help you.':'Please open the link once more in a minute.';$('s').hidden=false;return}
   if(Q.get('status')==='succeeded')return paidNow();draw()})();
 })();
