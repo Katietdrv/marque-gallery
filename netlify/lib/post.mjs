@@ -1,6 +1,7 @@
 // The letters MARQUE sends by itself. The key lives only in Netlify, as the environment variable RESEND_API_KEY.
 import { getStore } from '@netlify/blobs';
 import { createHash } from 'node:crypto';
+import { paykey } from './door.mjs';
 
 const HOME = 'https://marque.gallery', US = 'hello@marque.gallery';
 export const store = () => getStore({ name: 'house', consistency: 'strong' });
@@ -16,9 +17,13 @@ export const thingOf = name => {
   return THING[k] ? k : '';
 };
 export const tariff = async s => (await s.get('list', { type: 'json' }))?.shop || {};
-const price = (shop, k) => { const n = shop.p?.[k]; return n || n === 0 && n !== '' ? `${shop.cur || '€'}${Number.isInteger(+n) ? +n : (+n).toFixed(2)}` : '' };
-const days = (shop, k) => shop.d?.[k] || THING[k][1];
-const link = (shop, k) => /^https:\/\/([\w-]+\.)?whop\.com\//.test(shop.w?.[k] || '') ? shop.w[k] : '';
+export const price = (shop, k) => { const n = shop.p?.[k]; return n || n === 0 && n !== '' ? `${shop.cur || '€'}${Number.isInteger(+n) ? +n : (+n).toFixed(2)}` : '' };
+export const days = (shop, k) => shop.d?.[k] || THING[k][1];
+export const link = (shop, k) => /^https:\/\/([\w-]+\.)?whop\.com\//.test(shop.w?.[k] || '') ? shop.w[k] : '';
+// the payment plan of each thing on Whop. A checkout link in Backstage comes first
+const PLAN = { posts3: 'plan_MENFbsPPfF3H4', posts6: 'plan_ldKBxQf9F5n19', posts9: 'plan_AxOGoOFDC18hR', reel5: 'plan_PRelQw8p82Xe6', reel10: 'plan_9KA7lMvKAgIl3', reel15: 'plan_VXSVcv4K9DQSI', website: 'plan_6eSNrvrSrwqqf' };
+export const planOf = (shop, k) => (/\bplan_\w{8,40}/.exec(shop.w?.[k] || '') || [])[0] || PLAN[k] || '';
+export const payUrl = id => `${HOME}/pay?o=${id}&k=${paykey(id)}`;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // words from strangers: never a link in a letter that carries our name
@@ -38,18 +43,27 @@ const hello = n => { const c = calm(n, 40).split('\n')[0]; return P(c ? `Hello $
 const end = P('If you have a question or want to add something, just answer this email.') ;
 
 // --- the letters to the customer
+const lines = (shop, a) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px">${a.it.filter(i => THING[i.k]).map(i => { const q = calm(i.q, 300);
+  return row(THING[i.k][0], [`Estimate: ${esc(days(shop, i.k))}`, q && `Your idea: ${esc(q)}`].filter(Boolean).join('<br>'), i.paid ? 'Paid' : esc(price(shop, i.k))) }).join('')}</table>`;
+// they ordered but did not pay yet. It goes out a little later, and only when nothing was paid
 export function orderLetter(shop, a) {
-  const l = a.it.filter(i => THING[i.k]), owe = l.filter(i => !i.paid), can = owe.filter(i => link(shop, i.k));
-  return { subject: `We received your order ${a.no}`.trim(), html: sheet('We received your order', 'Thank you for choosing MARQUE.', hello(a.name) + P('Thank you for choosing MARQUE. We received your order and your idea.') +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px">${l.map(i => { const q = calm(i.q, 300), u = !i.paid && link(shop, i.k), p = price(shop, i.k);
-      return row(THING[i.k][0], [`Estimate: ${esc(days(shop, i.k))}`, q && `Your idea: ${esc(q)}`].filter(Boolean).join('<br>'), i.paid ? 'Paid' : u ? button(`Pay ${esc(p)}`.trim(), u) : esc(p)) }).join('')}</table>` +
-    (can.length ? P(`If you have not paid yet, you can do it with the ${can.length > 1 ? 'buttons' : 'button'} above, safely on Whop. Please use this same email there, so we know it is you. We start as soon as the payment arrives.`) : owe.length ? P('We write to you soon about the payment.') : P('We already have your payment, so we can begin.')) + end) };
+  return { subject: 'Your order is waiting', html: sheet('Your order is waiting', 'We kept your idea. Only the payment is missing.', hello(a.name) + P('Thank you for choosing MARQUE. We have your order and your idea. Only the payment is missing, and then we begin.') +
+    lines(shop, a) + P(button('Pay and let us begin', payUrl(a.id))) + P('You pay safely on our site, and Whop takes care of the payment. If you changed your mind, you do not have to do anything.') + end) };
 }
-export function paidLetter(shop, name, k, known) {
+// everything is paid: one letter with the whole order
+export const allPaidLetter = (shop, a) => ({ subject: `We got your order and your payment ${a.no}`.trim(), html: sheet('We got your order', 'Your payment arrived and we are starting.', hello(a.name) + P('Thank you for choosing MARQUE. Your order and your payment arrived, and we are starting now.') +
+  lines(shop, a) + P('We count the working days from the moment we have everything from you. We send the finished work to this email.') + end) });
+// they paid on Whop first and we do not have their idea yet
+export function paidLetter(shop, name, k) {
   const t = THING[k][0].toLowerCase();
-  return { subject: 'We got your payment', html: sheet('We got your payment', `We have your payment for your ${t}.`, hello(name) + (known
-    ? P(`Thank you. Your payment arrived and we are starting on your ${t}.`) + P(`<b>Estimate:</b> ${esc(days(shop, k))}, counted from the moment we have everything from you. We send the finished work to this email.`) + end
-    : P(`Thank you. Your payment for your ${t} arrived. We only need your idea now.`) + P('Open our shop, choose what you like and send us your order <b>with this same email</b>. You do not pay again.') + P(button('Send us your idea', HOME)) + P('You can also just answer this email and tell us in a few words.'))) };
+  return { subject: 'We got your payment', html: sheet('We got your payment', `We have your payment for your ${t}.`, hello(name) + P(`Thank you. Your payment for your ${t} arrived. We only need your idea now.`) + P('Open our shop, choose what you like and send us your order <b>with this same email</b>. You do not pay again.') + P(button('Send us your idea', HOME)) + P('You can also just answer this email and tell us in a few words.')) };
+}
+// what to write after a payment: the whole order when everything is paid, nothing while something is still open
+export async function thanks_(s, a) {
+  if (a.it.some(i => THING[i.k] && !i.paid)) return false;
+  const went = await send(s, a.email, allPaidLetter(await tariff(s), a), 'all-' + a.id);
+  if (went) await edit(s, 'asks/' + a.id, x => { x.wrote = { ...x.wrote, paid: Date.now() } });
+  return went;
 }
 // --- the letters to ourselves
 export const newLetter = a => ({ subject: `New order from ${calm(a.name, 40) || a.email}`, reply: a.email, html: sheet('A new order', `${esc(a.no)}`, P(`<b>${esc(a.name)}</b><br>${esc(a.email)}`) + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px">${a.it.map(i => row(esc(i.t), [i.d, i.q && 'Idea: ' + i.q, ...(i.ln || []), i.f?.length && `${i.f.length} ${i.f.length > 1 ? 'files' : 'file'} attached`].filter(Boolean).map(esc).join('<br>'), i.paid ? 'Paid' : esc(i.p))).join('')}</table>` + (a.note ? P('Also: ' + esc(a.note)) : '') + P(button('Open Backstage', HOME + '/backstage'))) });

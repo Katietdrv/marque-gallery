@@ -1,8 +1,8 @@
 // Orders with their photos and videos. Anyone can hand one in, only Backstage can open them.
 import { getStore } from '@netlify/blobs';
 import { randomUUID } from 'node:crypto';
-import { fromHere, json, ready, stamp, stampIsRight } from '../lib/door.mjs';
-import { THING, tariff, orderLetter, newLetter, send, lonely, edit } from '../lib/post.mjs';
+import { fromHere, json, ready, stamp, stampIsRight, paykey, paykeyIsRight } from '../lib/door.mjs';
+import { THING, tariff, planOf, price, days, link, newLetter, send, lonely, edit, thanks_ } from '../lib/post.mjs';
 
 const ID = /^[0-9a-z]{8,11}-[0-9a-f-]{36}$/, TYPE = /^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime))$/;
 const PIECE = 4.4e6, FILES = 60, PIECES = 20, ROOM = 700, WAITING = 400; // at most about 3 GB of files at a time
@@ -44,17 +44,26 @@ export default async req => {
     // the order is safe. Now the letters
     let mail = false;
     try {
-      if (it.some(i => i.k)) mail = await send(s, ask.email, orderLetter(await tariff(s), ask), 'order-' + b.id);
-      if (mail) await edit(s, 'asks/' + b.id, x => { x.wrote = { ...x.wrote, order: Date.now() } });
+      // nobody waits for an email to pay. The reminder in remind.mjs writes to whoever left without paying
+      if (it.some(i => i.k) && it.every(i => !i.k || i.paid)) mail = await thanks_(s, ask);
       await send(s, '', newLetter(ask), 'new-' + b.id);
     } catch (e) { console.error(e?.message) }
-    return json({ ok: true, mail });
+    const shop = await tariff(s);
+    return json({ ok: true, mail, pay: it.some(i => i.k && !i.paid && planOf(shop, i.k)) ? `/pay?o=${b.id}&k=${paykey(b.id)}` : '' });
+  }
+  // the payment page asks what is on this order. Only the customer has the key
+  if (what === 'bill') {
+    let b; try { b = JSON.parse((await req.text()).slice(0, 2e3)) } catch { return json({ error: 'Not possible.' }, 400) }
+    if (!ID.test(b.id || '') || !paykeyIsRight(b.id, b.k)) return json({ error: 'Not found' }, 404);
+    const a = await s.get('asks/' + b.id, { type: 'json' }), shop = a && await tariff(s);
+    if (!a) return json({ error: 'Not found' }, 404);
+    return json({ no: a.no, name: a.name, email: a.email, it: a.it.filter(i => i.k).map(i => ({ k: i.k, t: THING[i.k][0], q: i.q, days: days(shop, i.k), price: price(shop, i.k), plan: i.paid ? '' : planOf(shop, i.k), link: i.paid ? '' : link(shop, i.k), paid: !!i.paid })) });
   }
   return json({ error: 'Not found' }, 404);
 };
 
 export const config = {
-  path: ['/api/ask/start', '/api/ask/file', '/api/ask/done'],
+  path: ['/api/ask/start', '/api/ask/file', '/api/ask/done', '/api/ask/bill'],
   method: 'POST',
   rateLimit: { action: 'rate_limit', aggregateBy: ['ip', 'domain'], windowSize: 60, windowLimit: 120 }
 };

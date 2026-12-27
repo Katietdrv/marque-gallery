@@ -1,7 +1,7 @@
 // Whop tells us here that somebody paid. Every message is signed with WHOP_WEBHOOK_SECRET, which lives only in Netlify.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { json } from '../lib/door.mjs';
-import { store, thingOf, tariff, paidLetter, cameLetter, send, edit, isMail } from '../lib/post.mjs';
+import { store, THING, thingOf, tariff, paidLetter, cameLetter, send, edit, isMail, thanks_ } from '../lib/post.mjs';
 
 const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
 function signed(req, raw) {
@@ -23,6 +23,15 @@ export default async req => {
   const names = [...(d.line_items || []).flatMap(l => [l?.product_title, l?.label]), d.product?.title, d.product?.name, d.plan?.title].filter(Boolean), ks = [...new Set((d.line_items?.length ? d.line_items.map(l => thingOf(l?.product_title) || thingOf(l?.label)) : names.map(thingOf)).filter(Boolean))];
   if (!ks.length) ks.push(names.map(thingOf).find(Boolean) || '');
   const email = text(d.customer_email || d.user?.email || d.member?.email, 120), name = text(d.billing_address?.name || d.user?.name, 80), shop = await tariff(s);
+  // paid on our own page: the payment carries the number of its order, whatever email was used
+  const own = text(d.metadata?.order_id, 60);
+  if (/^[0-9a-z]{8,11}-[0-9a-f-]{36}$/.test(own) && await s.getMetadata('asks/' + own)) {
+    const p = { id: pay, at: Date.now(), email, name, k: ks[0], what: ks.map(k => THING[k]?.[0]).filter(Boolean).join(', ') || text(names[0], 80), amt: money(d.total ?? d.final_amount, d.currency), ask: own };
+    if ((await s.setJSON('pay/' + pay, p, { onlyIfNew: true }))?.modified === false) return json({ ok: true });
+    const many = {}; for (const l of d.line_items || []) { const k = thingOf(l?.product_title) || thingOf(l?.label); if (k) many[k] = (many[k] || 0) + Math.max(1, parseInt(l.quantity, 10) || 1) }
+    const ask = await edit(s, 'asks/' + own, a => { const left = { ...many }; let one = 0; for (const i of a.it) if (i.k && !i.paid && left[i.k] > 0) { left[i.k]--; i.paid = { at: p.at, amt: one++ ? '' : p.amt, id: pay } } });
+    if (ask) { await thanks_(s, ask); await send(s, '', cameLetter(p, ask), 'came-' + pay); return json({ ok: true }) }
+  }
   for (const [n, k] of ks.entries()) {
     const key = `pay/${pay}${n ? '-' + n : ''}`, p = { id: key.slice(4), at: Date.now(), email, name, k, what: text(names.find(x => thingOf(x) === k) || names[0], 80), amt: n ? '' : money(d.total ?? d.final_amount, d.currency), ask: '' };
     // Whop may tell us twice. The second time is ignored
@@ -38,8 +47,8 @@ export default async req => {
       }
       if (ask) await s.setJSON(key, { ...p, ask: ask.id });
     }
-    const went = k && isMail(email) ? await send(s, email, paidLetter(shop, ask?.name || name, k, !!ask), 'paid-' + p.id) : false;
-    if (ask && went) await edit(s, 'asks/' + ask.id, a => { a.wrote = { ...a.wrote, paid: Date.now() } });
+    if (ask) await thanks_(s, ask);
+    else if (k && isMail(email)) await send(s, email, paidLetter(shop, name, k), 'paid-' + p.id);
     await send(s, '', cameLetter(p, ask), 'came-' + p.id);
   }
   return json({ ok: true });

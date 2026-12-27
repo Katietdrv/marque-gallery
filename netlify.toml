@@ -1,6 +1,6 @@
 # Netlify reads this by itself. Nothing to change here.
 [build]
-  command = "rm -rf dist && mkdir dist && cp -r index.html terms.html backstage.html app.js backstage.js looks.js house.js settings.js shop.js shop.css gems.css basket.css still.webp light.webp palace.json palace.txt _headers licenses.txt art tex people dist/"
+  command = "rm -rf dist && mkdir dist && cp -r index.html terms.html pay.html backstage.html app.js backstage.js looks.js house.js settings.js shop.js shop.css gems.css basket.css still.webp light.webp palace.json palace.txt _headers licenses.txt art tex people dist/"
   publish = "dist"
 
 [functions]
