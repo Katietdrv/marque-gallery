@@ -15,31 +15,32 @@ document.addEventListener('pointermove',e=>{const b=e.target.closest?.('.btn,.x,
 let entered=false;const hero=$('#hero'),pad=$('#pad'),how=$('#how');if(!HOUSE.can)document.body.classList.add('still');
 const away=()=>{if(hero.gone)return;hero.gone=true;hero.style.opacity=0;setTimeout(()=>{hero.hidden=true;lift()},500);lift()};
 $('#enter').onclick=()=>{away();if(!HOUSE.ready||HOUSE.flat){flat();return}goRoom(0)};
-// the small round controller: press an arrow, or put a finger on it and lean where you want to go
-const ring=$('.ring',pad),lean=(f,t)=>{HOUSE.pad.f=f;HOUSE.pad.t=t;for(const[k,v]of[['f',f>.3],['b',f<-.3],['r',t>.3],['l',t<-.3]])$(`[data-w=${k}]`,ring).classList.toggle('on',v)};
-let held=null,since=0;const aim=e=>{const r=ring.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1,d=Math.hypot(x,y);if(d<.2)return lean(0,0);const u=x/d,v=-y/d;lean(Math.abs(v)>.38?clamp(v*1.2,-1,1):0,Math.abs(u)>.38?clamp(u*1.1,-1,1):0)};
-ring.addEventListener('pointerdown',e=>{if(e.target.closest('.q')||held!=null)return;e.preventDefault();held=e.pointerId;since=performance.now();ring.setPointerCapture(held);aim(e)});
+// the small joystick: lean it and you walk, further is faster
+const ring=$('.ring',pad),lean=(x,y)=>{const d=Math.hypot(x,y),k=d>1?1/d:1;x*=k;y*=k;ring.style.setProperty('--kx',x*30+'px');ring.style.setProperty('--ky',y*30+'px');const soft=v=>Math.abs(v)<.2?0:Math.sign(v)*(Math.abs(v)-.2)/.8;HOUSE.pad.f=-soft(y);HOUSE.pad.t=soft(x);ring.classList.toggle('on',held!=null)};
+let held=null,since=0;const aim=e=>{const r=ring.getBoundingClientRect(),q=r.width/2*.62;lean((e.clientX-r.left-r.width/2)/q,(e.clientY-r.top-r.height/2)/q)};
+ring.addEventListener('pointerdown',e=>{if(held!=null)return;held=e.pointerId;since=performance.now();ring.setPointerCapture(held);aim(e)});
 ring.addEventListener('pointermove',e=>{if(e.pointerId===held)aim(e)});
 const letGo=e=>{if(e.pointerId!==held)return;held=null;setTimeout(()=>{if(held==null)lean(0,0)},Math.max(0,240-performance.now()+since))};for(const v of['pointerup','pointercancel','lostpointercapture'])ring.addEventListener(v,letGo);
-ring.addEventListener('contextmenu',e=>e.preventDefault());ring.addEventListener('keydown',e=>{const w=e.target.dataset.w;if(w&&/^(Enter| )$/.test(e.key)){e.preventDefault();lean(w==='f'?1:w==='b'?-1:0,w==='r'?1:w==='l'?-1:0)}});for(const v of['keyup','focusout'])ring.addEventListener(v,()=>{if(held==null)lean(0,0)});
-const tell=v=>{how.classList.toggle('off',!v);$('.q',ring).setAttribute('aria-expanded',v)};$('.q',ring).onclick=()=>tell(how.classList.contains('off'));
+ring.addEventListener('contextmenu',e=>e.preventDefault());
+const tell=v=>{how.classList.toggle('off',!v);$('.q',pad).setAttribute('aria-expanded',v)};$('.q',pad).onclick=()=>tell(how.classList.contains('off'));
 // it never covers the words or the buttons: when they need the corner, it moves up
 function lift(){const s=$('#stage').getBoundingClientRect(),w=ring.offsetWidth+30,o=[!hero.gone&&!hero.hidden&&hero,!bar.classList.contains('off')&&bar].filter(Boolean).map(e=>[e,e.offsetLeft+(e===bar?e.offsetWidth/2:e.offsetWidth),e.offsetHeight,parseFloat(getComputedStyle(e).bottom)||0]).filter(q=>q[1]>s.width-w-14);pad.style.bottom=o.length?Math.max(...o.map(q=>q[2]+q[3]))+14+'px':''}
 new ResizeObserver(()=>lift()).observe($('#stage'));
 
 /* ---------- rooms ---------- */
-const bar=$('#bar');function setBar(t,p,bs){if(!t){bar.classList.add('off');lift();return}away();bar.children[0].children[0].textContent=t;bar.children[0].children[1].textContent=p||'';const q=bar.children[1];q.innerHTML='';(bs||[]).forEach(([l,f],i)=>{const b=document.createElement('button');b.className='btn'+(i?'':' gold');b.textContent=l;b.onclick=f;q.append(b)});bar.classList.remove('off');lift()}
-let greeted=false;const ROOMBAR=[()=>{const hi=!greeted;greeted=true;setBar(hi?'Welcome in':'The foyer','Posters on the left, films on the right, websites straight ahead.',hi?[['Art room',()=>goRoom(1)],['Cinema',()=>goRoom(2)],['Drawing room',()=>goRoom(3)]]:[['Open the shop',()=>openD('shop')]])},
- ()=>setBar(hallName('p','The art room'),'Our posters, on real walls. The empty gold frame at the far end is yours.',[['Make my posts',()=>openD('studio')],...hallBtn('p',1),['Walk to my frame',toFrame]]),
- ()=>setBar('The cinema','Reels and videos on the big screen. Tickets are on the house.',[['Choose films',()=>openD('prog')]]),
- ()=>setBar(hallName('t','The drawing room'),'Website styles, all alive on the walls. Press the one you like.',[['Try the first one',()=>pickSite(HOUSE.halls.t*HOUSE.fit('t'))],...hallBtn('t',3)]),
- ()=>setBar('The forecourt','The party can wait a minute. Look up.',[['Go back in',()=>goRoom(0)]])];
+const bar=$('#bar');function setBar(t,p,bs,quiet){bar.classList.toggle('quiet',!!quiet);if(!t){bar.classList.add('off');lift();return}away();bar.children[0].children[0].textContent=t;bar.children[0].children[1].textContent=p||'';const q=bar.children[1];q.innerHTML='';(bs||[]).forEach(([l,f],i)=>{const b=document.createElement('button');b.className='btn'+(i?'':' gold');b.textContent=l;b.onclick=f;q.append(b)});bar.classList.remove('off');lift()}
+// people see where they are. In a room there are only its buttons, and in the foyer and outside nothing at all
+const ROOMBAR=[()=>setBar(),
+ ()=>setBar(hallName('p','The art room'),'Our posters, on real walls. The empty gold frame at the far end is yours.',[['Make my posts',()=>openD('studio')],...hallBtn('p',1),['Walk to my frame',toFrame]],true),
+ ()=>setBar('The cinema','Reels and videos on the big screen. Tickets are on the house.',[['Choose films',()=>openD('prog')]],true),
+ ()=>setBar(hallName('t','The drawing room'),'Website styles, all alive on the walls. Press the one you like.',[['Try the first one',()=>pickSite(HOUSE.halls.t*HOUSE.fit('t'))],...hallBtn('t',3)],true),
+ ()=>setBar()];
 const goRoom=r=>{const f=()=>HOUSE.ready?HOUSE.go(r):flat(r);away();if(!entered)f();else{if(HOUSE.play)stopFilm();if(HOUSE.ready&&HOUSE.room===r&&!HOUSE.sitting()){HOUSE.go(r);ROOMBAR[r]()}else f()}};
 const toFrame=()=>{HOUSE.walk(1,HOUSE.tall()?-32:-33.4,-4,-PI/2,.1);setBar('This frame is empty','Bring a photo and see your product hanging here.',[['Put mine in it',()=>openD('studio')]])};
 // without 3D, the same rooms open as pages
 const flat=r=>{setBar('Welcome in','Your browser cannot show the 3D house, but everything inside is open.',[['Posters',()=>showPoster(0)],['Make my posts',()=>openD('studio')],['Websites',()=>openSite(0)],['Shop',()=>openD('shop')]]);if(r===1)openD('studio');if(r===3)openSite(0);if(r===2)openD('shop')};
 HOUSE.onroom=(r,soon)=>{if(r===3)walls();else SITES.forEach(s=>s.tv?.pause());if(!entered)return;$$('.rooms [data-go]').forEach(b=>+b.dataset.go===r?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));if(!soon&&!HOUSE.play)ROOMBAR[r]()};
-const tip=$('#tip');HOUSE.onhover=(h,x,y)=>{HOUSE.peek=h?.k==='door'&&h.to?h.to:0;tip.style.opacity=h?1:0;if(h){tip.textContent=h.t;tip.style.transform=`translate(${Math.min(x+16,innerWidth-tip.offsetWidth-10)}px,${y+18}px)`}};
+const tip=$('#tip');HOUSE.onhover=(h,x,y)=>{HOUSE.peek=h?.k==='door'&&h.to?h.to:0;const say=h&&h.t&&h.k!=='door'&&h.k!=='gate';tip.style.opacity=say?1:0;if(say){tip.textContent=h.t;tip.style.transform=`translate(${Math.min(x+16,innerWidth-tip.offsetWidth-10)}px,${y+18}px)`}};
 // more pictures than frames: the room goes on in the next hall, behind the curtain
 const hallName=(k,t)=>{const n=HOUSE.count(k);return n>1?`${t}, hall ${HOUSE.halls[k]+1} of ${n}`:t},hallBtn=(k,r)=>HOUSE.count(k)>1?[['Next hall',()=>hall(k,r,(HOUSE.halls[k]+1)%HOUSE.count(k))]]:[];
 let moving=false;async function hall(k,r,n,then){if(moving)return;moving=true;const d=$('#drape');tvOff();setBar();d.classList.add('on');await new Promise(q=>setTimeout(q,calm?0:850));SITES.forEach(s=>s.tv?.pause());await Promise.race([HOUSE.hang(k,n),new Promise(q=>setTimeout(q,9000))]);HOUSE.jump(r);await new Promise(q=>setTimeout(q,calm?0:250));d.classList.remove('on');moving=false;if(k==='t')walls();then?then():ROOMBAR[r]()}

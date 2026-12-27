@@ -208,7 +208,7 @@ const free=(x,z)=>{if(nearGuest(x,z))return false;for(const d of DOORS){const u=
   if(inR(0,x,z,.75))return Math.hypot(x,z)>1.75&&!(x>2.9&&z>4.6&&z<6.5)&&!(x<-3&&z>2.6&&z<7.2)&&!(z<-7.4&&Math.abs(x)>2.25)&&!(Math.abs(Math.abs(x)-5.6)<.65&&[-7.55,-.9,3.4,7.6].some(q=>Math.abs(z-q)<.65));if(inR(1,x,z,.7))return true;if(inR(3,x,z,.7))return Math.hypot(x,z+18.6)>1.5&&!(Math.abs(x)>2.6&&Math.abs(x)<4.1&&z>-20.1&&z<-16.2)&&Math.hypot(Math.abs(x)-2.1,z+15.5)>.72&&!(Math.abs(x)<.8&&z<-26.5);
   if(inR(2,x,z,.7))return x<23.3&&!(x>11.6&&x<20&&Math.abs(z+4)>.75&&Math.abs(z+4)<6.4);return false};
 const gate={1:[[-5.2,-4],[-9,-4]],2:[[5.2,-4],[9.2,-4]],3:[[0,-7.2],[0,-11.4]],4:[[0,7.4],[0,12]]};
-HOUSE.walk=(r,x,z,yaw,pitch=0,then)=>{const f=HOUSE.room,p=[];if(seat)seat=null;if(f!==r){if(f)p.push(gate[f][1],gate[f][0]);const far=(f===3&&r===4)||(f===4&&r===3)||(!f&&(r===3&&cam.z>-1||r===4&&cam.z<1))||(!r&&(f===3&&z>1||f===4&&z<-1));if(far)p.push([2.5,0]);if(r)p.push(gate[r][0],gate[r][1])}else if(r===2&&Math.abs(z+4)>1.2)p.push([x<12?x:cam.x,-4]);
+HOUSE.walk=(r,x,z,yaw,pitch=0,then)=>{const f=HOUSE.room,p=[];if(seat)seat=null;if(f!==r){if(f)p.push(gate[f][1],gate[f][0]);const far=(f===3&&r===4)||(f===4&&r===3)||(!f&&(r===3&&cam.z>-1||r===4&&cam.z<1))||(!r&&(f===3&&z>1||f===4&&z<-1));if(far)p.push([2.5,0]);if(r)p.push(gate[r][0],gate[r][1]);if(r===2&&x>11.4&&Math.abs(z+4)>1.2)p.push([10.4,-4],[10.4,z])}else if(r===2&&Math.abs(z+4)>1.2)p.push([x<12?x:cam.x,-4]);
   if(r===0&&!f&&Math.abs(x)<1.5&&cam.z*z<0)p.push([2.5,0]);if(r===3&&Math.abs(x)<2&&z<-19&&(cam.z>-18.6||f!==3))p.push([2.2,-18.6]);
   p.push([x,z]);path_=p;end={a:yaw,p:pitch,then};HOUSE.onroom(r,true);if(calm){cam.x=x;cam.z=z;cam.y=1.65+(r===4?gy(z):0);cam.a=yaw??cam.a;cam.p=pitch;path_=[];const e=end;end=null;setRoom();e.then?.()}};
 HOUSE.go=(r,then)=>{const t=[[0,5.4,0,.13],[-10.2,-4,-PI/2,.02],[10.6,-4,PI/2,.1],[0,-13.2,0,.06],[0,19,0,.16]][r];HOUSE.walk(r,...t,then)};
@@ -239,13 +239,14 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(HOUSE.live)HOUSE.push=clam
 const ray=(x,y)=>{const t=Math.tan(fov/2),u=(x/W*2-1)*t*W/H,v=(1-y/H*2)*t,sp=Math.sin(cam.p),cp=Math.cos(cam.p),sa=Math.sin(cam.a),ca=Math.cos(cam.a);return nz([sa*cp+ca*u-sa*sp*v,sp+cp*v,-ca*cp+sa*u+ca*sp*v])};
 const hitBox=(o,d,a,b)=>{let t0=0,t1=1e9;for(let i=0;i<3;i++){const q=1/(d[i]||1e-9),u=(a[i]-o[i])*q,v=(b[i]-o[i])*q;t0=Math.max(t0,Math.min(u,v));t1=Math.min(t1,Math.max(u,v))}return t1>=t0?t0:1e9};
 const hot=[0,-99,0],hotTo=[0,-99,0];let hotk=0,hotAt=-9;
-function look(x,y){const d=ray(x,y),o=[cam.x,cam.y,cam.z];let best=1e9,h=null;for(const p of PK){if(p.room!==HOUSE.room)continue;const t=hitBox(o,d,p.a,p.b);if(t<best){best=t;h=p}}
+function look(x,y){const d=ray(x,y),o=[cam.x,cam.y,cam.z];let best=1e9,h=null,via=null;for(const p of PK){if(p.room!==HOUSE.room)continue;const t=hitBox(o,d,p.a,p.b);if(t>1e8)continue;/* an open door is only air */if(p.k==='gate'||p.k==='door'&&DOORS.some(q=>q.open>.35&&(p.to?q.r===p.to:q.r===p.room))){via=p;continue}if(t<best){best=t;h=p}}
   {const b=R[HOUSE.room],lo=[b[0],HOUSE.room===4?GY:0,HOUSE.room===4?FZ:b[2]],hi=[b[1],b[4],b[3]];let t=1e9;for(let i=0;i<3;i++)if(d[i])t=Math.min(t,((d[i]>0?hi:lo)[i]-o[i])/d[i]);t=Math.min(t,best<1e8?best:1e9);for(let i=0;i<3;i++)hotTo[i]=o[i]+d[i]*t;hotAt=T}
-  let fl=null;const g=o[1]-1.65>-.5&&cam.z<14?0:cam.z>10?GY:0;if(d[1]<-.02){const t=(g-o[1])/d[1],fx=o[0]+d[0]*t,fz=o[2]+d[2]*t;if(t<best&&t<30&&free(fx,fz)&&roomAt(fx,fz)>=0)fl=[fx,fz]}return{h:fl?null:h,fl}}
+  const floor=g=>{if(d[1]>-.02)return null;const t=(g-o[1])/d[1],fx=o[0]+d[0]*t,fz=o[2]+d[2]*t,r=roomAt(fx,fz);return t>0&&t<best&&t<30&&(g?fz>13.5:fz<=14.5)&&r>=0&&(r===HOUSE.room||via)&&free(fx,fz)?[fx,fz]:null};
+  const fl=floor(0)||floor(GY);return{h:fl?null:h||via,fl,via}}
 let dn=null,mark=null;const at_=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!HOUSE.ready)return;if(dn){const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.m+=Math.abs(dx)+Math.abs(dy);dn.x=e.clientX;dn.y=e.clientY;if(dn.m>(e.pointerType==='touch'?14:6)&&HOUSE.live){end=end&&path_.length?{...end,a:null}:null;cam.a-=dx*.0032*(W<700?1.5:1);cam.p=clamp(cam.p+dy*.0028,-.9,1.1);HOUSE.onhover(null)}return}
-  const[x,y]=at_(e),l=look(x,y);if(!HOUSE.live)return;mark=l.fl;cv.style.cursor=l.h||l.fl?'pointer':'grab';HOUSE.onhover(l.h,e.clientX,e.clientY)});
+  const[x,y]=at_(e),l=look(x,y);if(!HOUSE.live)return;mark=l.fl;cv.style.cursor=l.h||l.fl?'pointer':'grab';HOUSE.onhover(l.h,e.clientX,e.clientY);if(l.via?.to)HOUSE.peek=l.via.to});
 cv.addEventListener('pointerup',e=>{if(!dn)return;const m=dn.m;dn=null;if(m>(e.pointerType==='touch'?18:8)||!HOUSE.ready)return;const[x,y]=at_(e),l=look(x,y);if(!HOUSE.live)return;if(l.h){HOUSE.onpick(l.h)}else if(l.fl){if(seat)HOUSE.stand();const r=roomAt(...l.fl);HOUSE.walk(r,l.fl[0],l.fl[1],null);mark=l.fl;HOUSE.onpick(null)}
   // a wall, a column, the sky: walk a few steps that way
   else if(!seat){const d=ray(x,y),h=Math.hypot(d[0],d[2])||1;for(let k=6;k>1;k-=.4){const X=cam.x+d[0]/h*k,Z=cam.z+d[2]/h*k;if(free(X,Z)&&roomAt(X,Z)===HOUSE.room){HOUSE.walk(HOUSE.room,X,Z,null);HOUSE.onpick(null);break}}}});
