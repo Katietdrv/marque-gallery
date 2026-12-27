@@ -156,7 +156,7 @@ const sc=mk(1024,512),sx=sc.getContext('2d',{willReadFrequently:true});sx.fillSt
 HOUSE.setYours=c=>tex('yours',pow(c,512,512),false);
 HOUSE.numberFilm=(i,n)=>{const im=FILMS[i].im;if(!im.naturalWidth)return;const at=SEQ.f.filter(s=>HOUSE.at('f',s)===i);if(!at.length)return;const c=pow(im,512,512),x=c.getContext('2d');if(n){x.fillStyle='#fff';x.beginPath();x.ellipse(420,82,74,60,0,0,7);x.fill();txt(x,String(n),420,112,`400 $ ${AN}`,84,'#5a0a1d','center')}at.forEach(s=>tex('f'+s,c,false))};
 HOUSE.screen=(src,sw,shh)=>{sx.fillStyle='#000';sx.fillRect(0,0,1024,512);if(src){const k=Math.min(1024/(sw*1.125),512/shh),w=sw*k*1.125,h=shh*k;sx.drawImage(src,(1024-w)/2,(512-h)/2,w,h)}tex('screen',sc,null);if(src&&!(HOUSE.sn=(HOUSE.sn||0)+1&3)){const d=sx.getImageData(300,150,424,200).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=1604){r+=d[i];g+=d[i+1];b+=d[i+2];n++}const p=v=>Math.pow(v/n/255,1.8);HOUSE.sl=[p(r),p(g),p(b)]}};
-HOUSE.setPane=c=>tex('pane',pow(c,tiny?1024:1536,tiny?1024:1536),false);
+
 
 /* ---------- upload ---------- */
 const VAO=vb=>{const a=gl.createVertexArray();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,vb);[[3,0],[3,12],[3,24],[2,36],[2,44]].forEach(([n,o],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,F*4,o)});gl.bindVertexArray(null);return a};
@@ -198,12 +198,12 @@ new ResizeObserver(()=>buffers()).observe(cv);buffers();
 const tiny=Math.min(screen.width,screen.height)<700,CS=tiny?256:512,PC=[[0,3,3.2],[-22,2,-4],[15,3,-4],[0,2.4,-15],[0,2.2,22]],cubes=[],dummy=gl.createTexture();gl.bindTexture(gl.TEXTURE_CUBE_MAP,dummy);for(let i=0;i<6;i++)gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([20,14,12,255]));gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
 
 /* ---------- moving through the house ---------- */
-const cam={x:0,y:1.6,z:35.5,a:0,p:.12};HOUSE.cam=cam;let path_=[],seat=null,end=null,spd=0,bob=0;const keys={};HOUSE.broken=false;
+const cam={x:0,y:1.6,z:35.5,a:0,p:.12};HOUSE.cam=cam;let path_=[],seat=null,end=null,spd=0,bob=0,pf=0,pt=0,side=1;const keys={};HOUSE.pad={f:0,t:0};
 const inR=(r,x,z,m)=>{const q=R[r];return x>q[0]+m&&x<q[1]-m&&z>q[2]+m&&z<q[3]-m};
 const roomAt=(x,z)=>{if(z>9.3)return inR(4,x,z,-.2)?4:-1;for(let r=0;r<4;r++)if(inR(r,x,z,-.31))return r;return-1};
 const gy=z=>z<13.5?0:z>15.6?GY:-(z-13.5)/2.1*.9;
 const free=(x,z)=>{if(nearGuest(x,z))return false;for(const d of DOORS){const u=d.ax==='x'?x-d.x:z-d.z,v=d.ax==='x'?z-d.z:x-d.x;if(Math.abs(u)<1&&Math.abs(v)<DW/2-.35)return true}
-  if(z>8&&z<10.8)return Math.abs(x)<2.1&&(HOUSE.broken||z>10.4);
+  if(z>8&&z<10.8)return Math.abs(x)<2.1;
   if(z>=10.8)return z<44&&(z<13.6?Math.abs(x)<6.6:z<16.2?Math.abs(x)<6.2:Math.abs(x)<1.75);
   if(inR(0,x,z,.75))return Math.hypot(x,z)>1.75&&!(x>2.9&&z>4.6&&z<6.5)&&!(x<-3&&z>2.6&&z<7.2)&&!(z<-7.4&&Math.abs(x)>2.25)&&!(Math.abs(Math.abs(x)-5.6)<.65&&[-7.55,-.9,3.4,7.6].some(q=>Math.abs(z-q)<.65));if(inR(1,x,z,.7))return true;if(inR(3,x,z,.7))return Math.hypot(x,z+18.6)>1.5&&!(Math.abs(x)>2.6&&Math.abs(x)<4.1&&z>-20.1&&z<-16.2)&&Math.hypot(Math.abs(x)-2.1,z+15.5)>.72&&!(Math.abs(x)<.8&&z<-26.5);
   if(inR(2,x,z,.7))return x<23.3&&!(x>11.6&&x<20&&Math.abs(z+4)>.75&&Math.abs(z+4)<6.4);return false};
@@ -216,11 +216,19 @@ HOUSE.sit=(id,then)=>{const s=HOUSE.seats.find(q=>q.id===id);const f=()=>{path_=
 HOUSE.stand=()=>{if(seat){seat=null;cam.z=-4;cam.y=1.65}};HOUSE.sitting=()=>!!seat;HOUSE.tall=()=>W<H;
 const near=(a,b)=>a+mod(b-a+PI,2*PI)-PI;
 function setRoom(){const r=roomAt(cam.x,cam.z);if(r>=0&&r!==HOUSE.room){HOUSE.room=r;HOUSE.onroom(r)}}
-function move(dt){const k=1-Math.exp(-dt*4);
+// one step on foot: a doorway pulls you to its middle, and along a wall or a guest you slide instead of stopping
+const WAYS=[...DOORS.map(d=>[d.x,d.z,d.ax,DW/2]),[0,9.4,'z',2.3]];
+const open_=(x,z)=>free(x,z)||!free(cam.x,cam.z)&&roomAt(x,z)>=0;
+function step_(dx,dz){const d=Math.hypot(dx,dz);if(d<1e-5)return;for(const[x,z,ax,h]of WAYS){const X=ax==='x',u=X?cam.x-x:cam.z-z,v=X?cam.z-z:cam.x-x,go=(X?dx:dz)/d;if(go*u>=.3||Math.abs(go)<.4)continue;const l=(X?dz:dx)/d,at=v+Math.abs(u/go)*l;
+    // in the foyer, walking roughly at a door is enough: the last metres lead to its middle
+    if(HOUSE.room===0&&ax==='x'&&Math.abs(u)>1&&Math.abs(u)<7.5&&Math.abs(at)<h+2&&Math.abs(v)<7){const U=u-Math.sign(u)*.8,q=Math.hypot(U,v);dx=dx*.35-U/q*d*.65;dz=dz*.35-v/q*d*.65;break}
+    if(Math.abs(u)<3&&Math.abs(v)>h-.6&&Math.abs(v)<h+1.1){const m=-Math.sign(v)*Math.min(d*.8,Math.abs(v));X?dz+=m:dx+=m}}
+  if(open_(cam.x+dx,cam.z+dz)){cam.x+=dx;cam.z+=dz;return}const a=Math.atan2(dz,dx);for(const o of[.35,.7,1.05,1.4])for(const m of[side,-side]){const k=d*(.25+.75*Math.cos(o)),x=cam.x+Math.cos(a+o*m)*k,z=cam.z+Math.sin(a+o*m)*k;if(open_(x,z)){cam.x=x;cam.z=z;side=m;return}}}
+function move(dt){{const q=1-Math.exp(-dt*9);pf+=(HOUSE.pad.f-pf)*q;pt+=(HOUSE.pad.t-pt)*q;if(!HOUSE.pad.f&&Math.abs(pf)<.03)pf=0;if(!HOUSE.pad.t&&Math.abs(pt)<.03)pt=0}if(seat&&(HOUSE.pad.f||HOUSE.pad.t)&&!HOUSE.play)HOUSE.stand();const k=1-Math.exp(-dt*4);
   if(seat){seat.t+=dt;cam.x+=(seat.x-cam.x)*k;cam.y+=(seat.y-cam.y)*k;cam.z+=(seat.z-cam.z)*k;if(seat.t<2.2){const a=Math.atan2(25.5-seat.x,4+seat.z);cam.a+=(near(cam.a,a)-cam.a)*k;cam.p+=(Math.atan2(2.5,25.5-seat.x)-cam.p)*k}else if(seat.then){const f=seat.then;seat.then=null;f()}return}
   const ey=1.65+(cam.z>10?gy(cam.z):0);cam.y+=(ey-cam.y)*(1-Math.exp(-dt*(HOUSE.live?9:1.2)));
-  const f=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)+HOUSE.push,s=(keys.d?1:0)-(keys.a?1:0),t=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);HOUSE.push*=Math.exp(-dt*5);if(Math.abs(HOUSE.push)<.02)HOUSE.push=0;
-  if(f||s||t){if(Math.abs(f)+Math.abs(s)+Math.abs(t)>.05){path_=[];end=null}cam.a+=t*dt*1.9;const v=3.6*dt,dx=(Math.sin(cam.a)*f+Math.cos(cam.a)*s)*v,dz=(-Math.cos(cam.a)*f+Math.sin(cam.a)*s)*v;if(free(cam.x+dx,cam.z))cam.x+=dx;if(free(cam.x,cam.z+dz))cam.z+=dz;bob+=v*2.1;setRoom();return}
+  const f=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)+HOUSE.push+pf,s=(keys.d?1:0)-(keys.a?1:0),t=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+pt*.8;HOUSE.push*=Math.exp(-dt*5);if(Math.abs(HOUSE.push)<.02)HOUSE.push=0;
+  if(f||s||t){if(Math.abs(f)+Math.abs(s)+Math.abs(t)>.05){path_=[];end=null}cam.a+=t*dt*1.9;const v=3.6*dt,dx=(Math.sin(cam.a)*f+Math.cos(cam.a)*s)*v,dz=(-Math.cos(cam.a)*f+Math.sin(cam.a)*s)*v;step_(dx,dz);if(pf)cam.p+=(.05-cam.p)*(1-Math.exp(-dt*.8));bob+=v*2.1;setRoom();return}
   if(path_.length){let left=Math.hypot(path_[0][0]-cam.x,path_[0][1]-cam.z);for(let i=1;i<path_.length;i++)left+=Math.hypot(path_[i][0]-path_[i-1][0],path_[i][1]-path_[i-1][1]);const top_=clamp(left*.75,1.1,HOUSE.max||8);spd+=(top_-spd)*Math.min(1,dt*3);let st=spd*dt;const[tx,tz]=path_[0],d=Math.hypot(tx-cam.x,tz-cam.z),last=path_.length===1;
     if(d<Math.max(st,last?.04:.7)){path_.shift()}else{cam.x+=(tx-cam.x)/d*st;cam.z+=(tz-cam.z)/d*st;bob+=st*1.5}
     let a=Math.atan2(tx-cam.x,-(tz-cam.z)),p=.03;if(last&&end&&d<3.4&&end.a!=null){a=end.a;p=end.p}if(HOUSE.room===4&&cam.z>16)p=.12;if(d>.5||last&&end?.a!=null)cam.a+=(near(cam.a,a)-cam.a)*(1-Math.exp(-dt*3.2));cam.p+=(p-cam.p)*(1-Math.exp(-dt*2.2));setRoom();
@@ -231,36 +239,26 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(HOUSE.live)HOUSE.push=clam
 const ray=(x,y)=>{const t=Math.tan(fov/2),u=(x/W*2-1)*t*W/H,v=(1-y/H*2)*t,sp=Math.sin(cam.p),cp=Math.cos(cam.p),sa=Math.sin(cam.a),ca=Math.cos(cam.a);return nz([sa*cp+ca*u-sa*sp*v,sp+cp*v,-ca*cp+sa*u+ca*sp*v])};
 const hitBox=(o,d,a,b)=>{let t0=0,t1=1e9;for(let i=0;i<3;i++){const q=1/(d[i]||1e-9),u=(a[i]-o[i])*q,v=(b[i]-o[i])*q;t0=Math.max(t0,Math.min(u,v));t1=Math.min(t1,Math.max(u,v))}return t1>=t0?t0:1e9};
 const hot=[0,-99,0],hotTo=[0,-99,0];let hotk=0,hotAt=-9;
-function look(x,y){const d=ray(x,y),o=[cam.x,cam.y,cam.z];let best=1e9,h=null;for(const p of PK){if(p.room!==HOUSE.room||p.k==='gate'&&HOUSE.lock)continue;const t=hitBox(o,d,p.a,p.b);if(t<best){best=t;h=p}}
+function look(x,y){const d=ray(x,y),o=[cam.x,cam.y,cam.z];let best=1e9,h=null;for(const p of PK){if(p.room!==HOUSE.room)continue;const t=hitBox(o,d,p.a,p.b);if(t<best){best=t;h=p}}
   {const b=R[HOUSE.room],lo=[b[0],HOUSE.room===4?GY:0,HOUSE.room===4?FZ:b[2]],hi=[b[1],b[4],b[3]];let t=1e9;for(let i=0;i<3;i++)if(d[i])t=Math.min(t,((d[i]>0?hi:lo)[i]-o[i])/d[i]);t=Math.min(t,best<1e8?best:1e9);for(let i=0;i<3;i++)hotTo[i]=o[i]+d[i]*t;hotAt=T}
   let fl=null;const g=o[1]-1.65>-.5&&cam.z<14?0:cam.z>10?GY:0;if(d[1]<-.02){const t=(g-o[1])/d[1],fx=o[0]+d[0]*t,fz=o[2]+d[2]*t;if(t<best&&t<30&&free(fx,fz)&&roomAt(fx,fz)>=0)fl=[fx,fz]}return{h:fl?null:h,fl}}
 let dn=null,mark=null;const at_=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!HOUSE.ready)return;if(dn){const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.m+=Math.abs(dx)+Math.abs(dy);dn.x=e.clientX;dn.y=e.clientY;if(dn.m>6&&HOUSE.live){end=end&&path_.length?{...end,a:null}:null;cam.a-=dx*.0032*(W<700?1.5:1);cam.p=clamp(cam.p+dy*.0028,-.9,1.1);HOUSE.onhover(null)}return}
+cv.addEventListener('pointermove',e=>{if(!HOUSE.ready)return;if(dn){const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.m+=Math.abs(dx)+Math.abs(dy);dn.x=e.clientX;dn.y=e.clientY;if(dn.m>(e.pointerType==='touch'?14:6)&&HOUSE.live){end=end&&path_.length?{...end,a:null}:null;cam.a-=dx*.0032*(W<700?1.5:1);cam.p=clamp(cam.p+dy*.0028,-.9,1.1);HOUSE.onhover(null)}return}
   const[x,y]=at_(e),l=look(x,y);if(!HOUSE.live)return;mark=l.fl;cv.style.cursor=l.h||l.fl?'pointer':'grab';HOUSE.onhover(l.h,e.clientX,e.clientY)});
-cv.addEventListener('pointerup',e=>{if(!dn)return;const m=dn.m;dn=null;if(m>8||!HOUSE.ready)return;const[x,y]=at_(e),l=look(x,y);if(!HOUSE.live){HOUSE.ontap?.(l.h);return}if(l.h){HOUSE.onpick(l.h)}else if(l.fl){if(seat)HOUSE.stand();const r=roomAt(...l.fl);HOUSE.walk(r,l.fl[0],l.fl[1],null);mark=l.fl;HOUSE.onpick(null)}});
+cv.addEventListener('pointerup',e=>{if(!dn)return;const m=dn.m;dn=null;if(m>(e.pointerType==='touch'?18:8)||!HOUSE.ready)return;const[x,y]=at_(e),l=look(x,y);if(!HOUSE.live)return;if(l.h){HOUSE.onpick(l.h)}else if(l.fl){if(seat)HOUSE.stand();const r=roomAt(...l.fl);HOUSE.walk(r,l.fl[0],l.fl[1],null);mark=l.fl;HOUSE.onpick(null)}
+  // a wall, a column, the sky: walk a few steps that way
+  else if(!seat){const d=ray(x,y),h=Math.hypot(d[0],d[2])||1;for(let k=6;k>1;k-=.4){const X=cam.x+d[0]/h*k,Z=cam.z+d[2]/h*k;if(free(X,Z)&&roomAt(X,Z)===HOUSE.room){HOUSE.walk(HOUSE.room,X,Z,null);HOUSE.onpick(null);break}}}});
 cv.addEventListener('pointerleave',()=>{mark=null;HOUSE.onhover(null)});
-
-/* ---------- the glass in the gate ---------- */
-const GW=5,GH=PT;let shards=null,st0=0;
-/* the pearls of the logo come off the string and bounce away */
-const PSTR=[-0.06, 4.18, -0.06, 4.12, -0.04, 4.06, 0.0, 4.0, 0.05, 3.95, 0.1, 3.89, 0.15, 3.85, 0.18, 3.81, 0.21, 3.77, 0.27, 3.7, 0.27, 3.6, 0.27, 3.53, 0.25, 3.45, 0.23, 3.38, 0.19, 3.32, 0.14, 3.27, 0.09, 3.22, 0.04, 3.18, -0.02, 3.13, -0.07, 3.08, -0.08, 3.01, -0.05, 2.94, 0.01, 2.89, 0.08, 2.86, 0.15, 2.84, 0.22, 2.81, 0.28, 2.77, 0.31, 2.71, 0.33, 2.63, 0.32, 2.55, 0.3, 2.46, 0.28, 2.38, 0.28, 2.3, 0.32, 2.24, 0.39, 2.2];let pearls=null;const PSPH=(()=>{const o=[],A=11,B=8,q=(i,j)=>{const a=i/A*2*PI,b=j/B*PI;return[Math.cos(a)*Math.sin(b),Math.cos(b),Math.sin(a)*Math.sin(b)]};for(let i=0;i<A;i++)for(let j=0;j<B;j++){const a=q(i,j),b=q(i+1,j),c=q(i+1,j+1),d=q(i,j+1);if(j)o.push(a,b,c);if(j<B-1)o.push(a,c,d)}return o})();
-function pearlVerts(dt){const v=[];for(const p of pearls){p.w-=dt;if(p.w<0){let k=Math.min(dt,.05);while(k>0){const h=Math.min(k,.016);k-=h;p.v[1]-=9.8*h;p.p=p.p.map((q,i)=>q+p.v[i]*h);const f=(p.p[2]>9?gy(p.p[2]):0)+p.r;if(p.p[1]<f){p.p[1]=f;p.v[1]=Math.abs(p.v[1])>.35?-p.v[1]*.62:0;p.v[0]*=.86;p.v[2]*=.86}if(Math.abs(p.p[0])>2.4&&Math.abs(p.p[2]-9.5)<.6)p.v[0]*=-1}}for(const n of PSPH){const e=n[0]*.35+n[1]*.72+n[2]*.6,s=.16+.62*Math.max(0,e)+1.5*Math.pow(Math.max(0,e),14);v.push(p.p[0]+n[0]*p.r,p.p[1]+n[1]*p.r,p.p[2]+n[2]*p.r,n[0],n[1],n[2],.95*s,.74*s,.54*s,.5,.5,-1,-1)}}return v}
-HOUSE.smash=(ux=.7,uy=.55)=>{pearls=[];for(let i=0;i<PSTR.length;i+=2){const a=PSTR[i],b=PSTR[i+1],h=Math.sin(i*12.99)*.5+.5,g=Math.sin(i*78.2)*.5+.5;pearls.push({p:[a,b,9.76],v:[(h-.5)*2.6,1.2+g*1.8,(g-.35)*3.2],r:i===18?.075:.046,w:.1+i*.006})}const g=cutGlass(1000,1080,[ux*1000,uy*1080],0,9);shards=g.out.map((s,i)=>{const L=([x,y])=>[(clamp(x,0,1000)/1000-.5)*GW,(1-clamp(y,0,1080)/1080)*GH],c=L(s.c),dx=c[0]-(ux-.5)*GW,dy=c[1]-(1-uy)*GH,q=Math.hypot(dx,dy)+.3;return{p:s.p.map(L),c,v:[dx/q*(1.6+s.k*2.6),dy/q*1.4+1.2+s.l*1.6,(s.n-.42)*7],ax:nz([s.k-.5,s.l-.5,s.n-.5+.01]),w:(s.k-.5)*11,d:q*.05}});st0=T;HOUSE.broken=true;
-  // the glass is gone for good, so nobody talks about it any more
-  for(const p of PK)if(p.k==='gate'&&p.room===4)p.t='Go inside';for(const g of[...PK,...GUESTS])if(g.say&&/glass\./.test(g.say))g.say='Good evening. Lovely to see you again.'};
-function paneVerts(v){const z=9.7,L=[.62,.6,.58],put=(p,n,u)=>v.push(p[0],p[1],p[2],n[0],n[1],n[2],1,1,1,u[0],u[1],-1,-1);
-  if(!shards){const a=[-GW/2,0,z],b=[GW/2,0,z],c=[GW/2,GH,z],d=[-GW/2,GH,z],n=[0,0,1];[[a,0,0],[b,1,0],[c,1,1],[a,0,0],[c,1,1],[d,0,1]].forEach(([p,s,t])=>put(p,n,[s,t]));return}
-  const t0=(T-st0)*.62;if(t0>5)return;for(const s of shards){const t=Math.max(0,t0-s.d-.12),a=s.w*t,c=Math.cos(a),q=Math.sin(a),[x,y,zz]=s.ax,m=[[c+x*x*(1-c),x*y*(1-c)-zz*q,x*zz*(1-c)+y*q],[y*x*(1-c)+zz*q,c+y*y*(1-c),y*zz*(1-c)-x*q],[zz*x*(1-c)-y*q,zz*y*(1-c)+x*q,c+zz*zz*(1-c)]],pos=[s.c[0]+s.v[0]*t,Math.max(.03,s.c[1]+s.v[1]*t-4.9*t*t),z+s.v[2]*t],P=p=>{const d=[p[0]-s.c[0],p[1]-s.c[1],0].map(v=>v*(t0<.14?1:.985));return m.map((r,i)=>pos[i]+r[0]*d[0]+r[1]*d[1])},n=m.map(r=>r[2]),U=p=>[p[0]/GW+.5,p[1]/GH],k=t0>4?5-t0:1;if(k<1)pos[1]-=.2*(1-k);for(let i=1;i<s.p.length-1;i++)for(const p of[s.p[0],s.p[i],s.p[i+1]])put(P(p),n,U(p))}}
 
 /* ---------- drawing ---------- */
 const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[j*4+i]=a[i]*b[j*4]+a[4+i]*b[j*4+1]+a[8+i]*b[j*4+2]+a[12+i]*b[j*4+3];return o};
 const viewM=(r,u,b,e)=>{const D=q=>-(q[0]*e[0]+q[1]*e[1]+q[2]*e[2]);return new Float32Array([r[0],u[0],b[0],0,r[1],u[1],b[1],0,r[2],u[2],b[2],0,D(r),D(u),D(b),1])},persp=(f,as,n,fa)=>new Float32Array([f/as,0,0,0,0,f,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);
-let tvI=0,PT0=0,PDT=.016,PBUF=null,T=0,cur=0,dimm=1,ex=1,siteT=0,siteI=0,EY=[0,0,0],RT=[1,0,0],UP=[0,1,0],cap=false;const sitec=mk(1600,1000),sitex=sitec.getContext('2d'),sited=mk(1024,512);
+let tvI=0,T=0,cur=0,dimm=1,ex=1,siteT=0,siteI=0,EY=[0,0,0],RT=[1,0,0],UP=[0,1,0],cap=false;const sitec=mk(1600,1000),sitex=sitec.getContext('2d'),sited=mk(1024,512);
 const paintSite=i=>{const v=SITES[HOUSE.at('t',i)].tv;if(v&&v.readyState>1){tex('t'+i,v,false);return}sitex.setTransform(1,0,0,1,0,0);sitex.globalAlpha=1;SITES[HOUSE.at('t',i)].d(sitex,T,.5+Math.sin(T*.4)*.3,.5+Math.cos(T*.5)*.2);if(!tiny){tex('t'+i,sitec,false);return}const x=sited.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(sitec,0,0,1024,512);tex('t'+i,sited,false)};
 const TVP=[[-5,-13.2],[-5,-18.6],[-3.9,-25],[3.9,-25],[5,-18.6],[5,-13.2]];
 const EXPO=[1.15,1.08,1.6,1.4,1.25];
-function visible(r,from=HOUSE.room){if(r===from)return true;if(from===0)return r===4?HOUSE.broken:DOORS[r-1].open>.01;if(r===0)return from===4?HOUSE.broken:DOORS[from-1].open>.01;if(from===4&&r===3||from===3&&r===4)return HOUSE.broken&&DOORS[2].open>.01;return false}
+function visible(r,from=HOUSE.room){if(r===from)return true;if(from===0)return r===4||DOORS[r-1].open>.01;if(r===0)return from===4||DOORS[from-1].open>.01;if(from===4&&r===3||from===3&&r===4)return DOORS[2].open>.01;return false}
 let u=null,CP=null,SCN=0,SCF=null,RM=0,DIMX=null,CUBE=null;const U1=(k,v)=>u[k]&&gl.uniform1f(u[k],v),U3=(k,v)=>u[k]&&gl.uniform3f(u[k],v[0],v[1],v[2]),bindT=(i,t,k=gl.TEXTURE_2D)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(k,t)};
 const use=ty=>{const q=PRG[ty].u?PRG[ty]:ready_(PRG[ty]);if(CP!==q){gl.useProgram(q.p);CP=q;u=q.u}if(q.s!==SCN){q.s=SCN;q.r=-1;SCF()}const k=RM*2+(DIMX?1:0);if(q.r!==k){q.r=k;roomU(RM)}};
 /* what can be seen: the pyramid of the picture, and for another room only what fits through the open door */
@@ -302,7 +300,7 @@ function particles(VP,from,mir,plane,szk){const v=[];const P=(x,y,z,s,r,g,b,a)=>
    Real bodies with real movements (people folder), moved by their bones. They arrive after the house is ready. */
 const GUESTS=[
  // outside: two bodyguards beside the gate
- {a:1,r:4,x:-3.3,z:12.35,y:0,t:.1,w:1,say:'You are on the list. Go right in.'},{a:2,r:4,x:3.3,z:12.35,y:0,t:-.1,w:1,say:'Good evening. Mind the glass.'},
+ {a:1,r:4,x:-3.3,z:12.35,y:0,t:.1,w:1,say:'You are on the list. Go right in.'},{a:2,r:4,x:3.3,z:12.35,y:0,t:-.1,w:1,say:'Good evening. Lovely to see you.'},
  // foyer: pianist, host behind the desk, two guests and a waiter at the champagne
  {a:0,r:0,px:1,say:'He only plays for people with good taste.'},{a:7,r:0,x:2.75,z:5.35,t:-2.2,w:1,say:'Welcome to MARQUE. The shop is right here.',shop:1},
  {a:5,r:0,x:-2.95,z:-1.55,t:1.15,g:1,say:'Try the champagne.'},{a:8,r:0,x:-2.05,z:-1.25,t:-1.0,g:1,say:'I came for the posters. I stayed for the party.'},{a:4,r:0,x:3.0,z:-2.4,t:-.45,w:1,say:'Champagne?'},
@@ -351,7 +349,6 @@ function people(VP,from,mir,plane){if(!CROWD||cap)return;const show=[];let lr=-9
 function fire(){if(T<fwT||!visible(4))return;fwT=T+(HOUSE.live?2.2:1.1)+Math.random()*1.8;while(FW.length&&T-FW[0].t>3.4)FW.shift();const c=[[1.7,.9,.35],[1.8,.22,.35],[1.6,1.4,1.1],[1.5,.5,.8]][Math.random()*4|0];FW.push({t:T,x:(Math.random()-.5)*70,y:30+Math.random()*16,z:-20-Math.random()*25,s:9+Math.random()*7,c,p:Array.from({length:210},(_,i)=>{const y=1-i/209*2,r=Math.sqrt(1-y*y),a=i*2.39996;return[Math.cos(a)*r,y,Math.sin(a)*r,.85+Math.random()*.3]})})}
 function scene(VP,from,mir,plane,szk,rw,rh){SCN++;CP=null;CUBE=null;look_(VP);bindT(2,TX.light);bindT(3,mir||cap?TX.w:B.mir.t);SCF=()=>{gl.uniform1i(u.T,0);gl.uniform1i(u.TM,1);gl.uniform1i(u.LM,2);gl.uniform1i(u.MIR,3);gl.uniform1i(u.ENV,4);gl.uniformMatrix4fv(u.VP,false,VP);U3('eye',EY);U1('mir',mir?-1:1);U1('plane',plane);U1('time',T);gl.uniform2f(u.res,rw,rh);U1('mb',mir||cap?0:Math.log2(B.h/O.h)-.4);U3('hot',hot);U1('hotk',cap?0:hotk)};
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);gl.clearColor(.006,.003,.004,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);world(0,from,mir,plane);people(VP,from,mir,plane);
-  if(visible(4,from)||visible(0,from)){if(pearls&&T-st0<26){if(PT0!==T&&!cap)PDT=clamp(T-PT0,0,.4);const nu=PT0!==T;PT0=T;if(nu||!PBUF)PBUF=pearlVerts(PDT);setR(from===4?4:0);dyn(PBUF,0,'gloss',[.62,.54,.44])}const v=[];paneVerts(v);if(v.length&&(from===4||shards)){setR(from===4?4:0);dyn(v,13,'pane',[1.1,.95,.8])}}
   gl.enable(gl.BLEND);gl.depthMask(false);if(!mir){gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);world(1,from,mir,plane)}gl.blendFunc(gl.ONE,gl.ONE);world(2,from,mir,plane);lightsprites(from);if(!mir||!HOUSE.lite)particles(VP,from,mir,plane,szk);
   if(!mir&&!cap&&mark&&!path_.length&&HOUSE.live){const m=[];quadv(m,[mark[0],gy(Math.max(mark[1],10))*(mark[1]>10?1:0)+.03,mark[1]],[.36,0,0],[0,0,.36],[1.2,.75,.35]);setR(from);dyn(m,3,'ring')}gl.depthMask(true);gl.disable(gl.BLEND)}
 function capture(r){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_CUBE_MAP,t);for(let i=0;i<6;i++)gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,IF,CS,CS,0,gl.RGBA,TP,null);const f=gl.createFramebuffer();const dr=depth(f,CS,CS);cap=true;const dirs=[[[1,0,0],[0,-1,0]],[[-1,0,0],[0,-1,0]],[[0,1,0],[0,0,1]],[[0,-1,0],[0,0,-1]],[[0,0,1],[0,-1,0]],[[0,0,-1],[0,-1,0]]];EY=PC[r];const Pm=persp(1,1,.1,900);
@@ -362,14 +359,14 @@ let acc=0,cnt=0,wait=30,ups=0,tried=null,lock=false,good=0,FR=0,PVP=null,stl=0;c
 HOUSE.step=move;
 HOUSE.frame=(dt,t)=>{T=t;move(dt);
   // keep it smooth: lower the picture size on slow devices
-  if(HOUSE.auto!==false&&HOUSE.live&&(wait=HOUSE.moved===HOUSE.room?wait-1:(HOUSE.moved=HOUSE.room,30))<0){acc+=dt;if(++cnt>=40){const a=acc/cnt;acc=cnt=0;/* a smaller picture that brings no speed is only blur: put it back */if(tried&&HOUSE.q<tried.q&&a>tried.a*.93){HOUSE.q=tried.q;lock=true;buffers()}tried=null;const less=q=>{tried={a,q:HOUSE.q};HOUSE.q=q;buffers()};if(a>.030){good=0;wait=20;if(!HOUSE.lite){HOUSE.lite=true;buffers()}else if(a>.036&&HOUSE.q>.8&&!lock)less(Math.max(.8,HOUSE.q*.88));else if(a>.042&&HOUSE.wet)HOUSE.wet=false;else if(a>.046&&HOUSE.q>.7&&!lock)less(.7);else if(a>.05&&HOUSE.q>.6&&!lock)less(.6)}else if(a<.021&&HOUSE.q<1&&++good>4&&ups<4){good=0;ups++;HOUSE.q=Math.min(1,HOUSE.q*1.12);buffers()}}}
+  if(HOUSE.auto!==false&&HOUSE.settled&&(wait=HOUSE.moved===HOUSE.room?wait-1:(HOUSE.moved=HOUSE.room,30))<0){acc+=dt;if(++cnt>=40){const a=acc/cnt;acc=cnt=0;/* a smaller picture that brings no speed is only blur: put it back */if(tried&&HOUSE.q<tried.q&&a>tried.a*.93){HOUSE.q=tried.q;lock=true;buffers()}tried=null;const less=q=>{tried={a,q:HOUSE.q};HOUSE.q=q;buffers()};if(a>.030){good=0;wait=20;if(!HOUSE.lite){HOUSE.lite=true;buffers()}else if(a>.036&&HOUSE.q>.8&&!lock)less(Math.max(.8,HOUSE.q*.88));else if(a>.042&&HOUSE.wet)HOUSE.wet=false;else if(a>.046&&HOUSE.q>.7&&!lock)less(.7);else if(a>.05&&HOUSE.q>.6&&!lock)less(.6)}else if(a<.021&&HOUSE.q<1&&++good>4&&ups<4){good=0;ups++;HOUSE.q=Math.min(1,HOUSE.q*1.12);buffers()}}}
   for(const d of DOORS){const q=Math.hypot(cam.x-d.x,cam.z-d.z),w=(q<4.6||HOUSE.peek===d.r)?1:0;d.open+=(w-d.open)*(1-Math.exp(-dt*2.4));if(d.open<.004)d.open=0}
   const on=HOUSE.play?1:0;cur+=(on-cur)*(1-Math.exp(-dt*1.5));dimm+=((on?.05:1)-dimm)*(1-Math.exp(-dt*1.6));place(t,cur);fire();
   if(T-hotAt>5){const b=R[HOUSE.room],a=cam.a+Math.sin(T*.35)*.7,l=5;hotTo[0]=clamp(cam.x+Math.sin(a)*l*2,b[0],b[1]);hotTo[2]=clamp(cam.z-Math.cos(a)*l*2,HOUSE.room===4?FZ:b[2],b[3]);hotTo[1]=2.4+Math.sin(T*.5)*1.4}for(let i=0;i<3;i++)hot[i]+=(hotTo[i]-hot[i])*(1-Math.exp(-dt*5));hotk+=(1-hotk)*(1-Math.exp(-dt*2));
   if(HOUSE.room===3||HOUSE.room===0&&DOORS[2].open>.1){if(t-siteT>.09){siteT=t;for(let k=0;k<6;k++){siteI=(siteI+1)%6;const v=SITES[HOUSE.at('t',siteI)].tv;if(!v||v.readyState<2){paintSite(siteI);break}}}
     /* videos: at most two walls get a new picture per frame, and only the ones in view run */
     let n=0;for(let k=0;k<6&&n<2;k++){tvI=(tvI+1)%6;const v=SITES[HOUSE.at('t',tvI)].tv;if(!v)continue;const[x,z]=TVP[tvI],q=Math.atan2(x-cam.x,cam.z-z),df=Math.abs(mod(q-cam.a+PI,2*PI)-PI),on=HOUSE.room===3&&(df<1.15||Math.hypot(x-cam.x,z-cam.z)<3);if(on&&v.paused&&!v.asked){v.asked=1;v.play().catch(()=>{}).finally(()=>v.asked=0)}else if(!on&&!v.paused)v.pause();if(v.readyState>1&&!v.paused&&v.currentTime!==v.last&&t-(v.at||0)>.03){v.last=v.currentTime;v.at=t;paintSite(tvI);n++}}}
-  const y=cam.y+(path_.length||HOUSE.push?Math.sin(bob)*.022:0)+(HOUSE.live?0:Math.sin(t*.4)*.05),x=cam.x+(HOUSE.live?0:Math.sin(t*.13)*.8),sp=Math.sin(cam.p),cp=Math.cos(cam.p),A=cam.a-(HOUSE.live?0:Math.sin(t*.13)*.028),sa=Math.sin(A),ca=Math.cos(A);EY=[x,y,cam.z];RT=[ca,0,sa];UP=[-sa*sp,cp,ca*sp];const f=1/Math.tan(fov/2),PM=persp(f,W/H,.08,900),VM=viewM(RT,UP,[-sa*cp,-sp,ca*cp],EY),VP=mul(PM,VM),plane=cam.z>10?GY:0;FR=(FR+1)%32;const jx=(halt(FR+1,2)-.5)/B.w,jy=(halt(FR+1,3)-.5)/B.h;PM[8]=-2*jx;PM[9]=-2*jy;const JVP=mul(PM,VM);{const n=[x,y,cam.z,A,cam.p];let m=0;n.forEach((v,i)=>{m+=Math.abs(v-LC[i]);LC[i]=v});stl=m<2e-4?Math.min(1,stl+.12):0}
+  const y=cam.y+(path_.length||HOUSE.push||pf?Math.sin(bob)*.022:0)+(HOUSE.live?0:Math.sin(t*.4)*.05),x=cam.x+(HOUSE.live?0:Math.sin(t*.13)*.8),sp=Math.sin(cam.p),cp=Math.cos(cam.p),A=cam.a-(HOUSE.live?0:Math.sin(t*.13)*.028),sa=Math.sin(A),ca=Math.cos(A);EY=[x,y,cam.z];RT=[ca,0,sa];UP=[-sa*sp,cp,ca*sp];const f=1/Math.tan(fov/2),PM=persp(f,W/H,.08,900),VM=viewM(RT,UP,[-sa*cp,-sp,ca*cp],EY),VP=mul(PM,VM),plane=cam.z>10?GY:0;FR=(FR+1)%32;const jx=(halt(FR+1,2)-.5)/B.w,jy=(halt(FR+1,3)-.5)/B.h;PM[8]=-2*jx;PM[9]=-2*jy;const JVP=mul(PM,VM);{const n=[x,y,cam.z,A,cam.p];let m=0;n.forEach((v,i)=>{m+=Math.abs(v-LC[i]);LC[i]=v});stl=m<2e-4?Math.min(1,stl+.12):0}
   ex+=(EXPO[HOUSE.room]*(HOUSE.room===2&&on?1.25:1)-ex)*(1-Math.exp(-dt*1.6));
   if(HOUSE.room!==2&&HOUSE.wet&&!(HOUSE.lite&&HOUSE.room===4&&FR&1&&stl<1&&!O.rst)){gl.bindFramebuffer(gl.FRAMEBUFFER,B.mir.f);gl.viewport(0,0,B.mir.w,B.mir.h);scene(VP,HOUSE.room,true,plane,B.mir.h*f/2,B.mir.w,B.mir.h);bindT(3,B.mir.t);gl.generateMipmap(gl.TEXTURE_2D)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,B.main.f);gl.viewport(0,0,B.w,B.h);scene(JVP,HOUSE.room,false,plane,B.h*f/2,B.w,B.h);
@@ -391,5 +388,6 @@ HOUSE.load=async()=>{let n=0;const jobs=[];const J=(p)=>{jobs.push(p.then(()=>HO
   for(const k of['dome','lay','palm','leaf','box','trees','tifg'])J(img(`tex/${k}.webp`).then(i=>i&&tex(k,i,k==='lay')));
   J(img('light.webp').then(i=>i&&tex('light',tiny?pow(i,2048,1024):i,null)));J(Promise.all([fetch('palace.json').then(q=>q.json()),fetch('palace.txt').then(q=>q.text())]).then(([m,t])=>unpack(m,t)));
   [...frames('p'),...frames('f')].forEach(J);
-  await Promise.all(jobs);signs();SEQ.t.forEach(paintSite);HOUSE.capture();if(!HOUSE.live){if(W<H){cam.p=-.03}else if(W>H*1.2)cam.a=-.15}HOUSE.ready=true};
+  await Promise.all(jobs);signs();SEQ.t.forEach(paintSite);HOUSE.capture();if(!HOUSE.live){if(W<H){cam.p=-.03}else if(W>H*1.2)cam.a=-.15}for(const p of PK)if(p.k==='gate'&&p.room===4)p.t='Go inside';HOUSE.ready=true};
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();HOUSE.lost=true});
 }
