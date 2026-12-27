@@ -18,6 +18,7 @@ ul{list-style:none;margin:32px 0 0;padding:0}li{border-top:1px solid #ffffff26;p
 <main><section><h1 id="h">One moment</h1><p class="lead" id="l"></p><ul id="u"></ul><p class="small" id="s" hidden>Questions? Write to <a href="mailto:hello@marque.gallery">hello@marque.gallery</a>. Here are our <a href="/terms" target="_blank">terms and privacy</a>.</p></section>
 <section class="till" id="t" hidden><h2 id="th"></h2><div id="w"></div><p class="wait" id="wt">Opening the safe payment.</p></section></main>
 <script>
+(()=>{ // closed in, because Whop's own script uses short names too
 const $=q=>document.getElementById(q),Q=new URLSearchParams(location.search),o=Q.get('o')||'',k=Q.get('k')||'';let B=null,timer=0;
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
 const bill=async()=>{const r=await fetch('/api/ask/bill',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:o,k})});if(!r.ok)throw r.status;return r.json()};
@@ -37,4 +38,5 @@ window.marquePaid=()=>{const n=next();if(n<0)return;B.it[n].paid=true;draw();scr
 const T={posts3:['3 posts','€19.99','plan_MENFbsPPfF3H4'],posts6:['6 posts','€29.99','plan_ldKBxQf9F5n19'],posts9:['9 posts','€39.99','plan_AxOGoOFDC18hR'],reel5:['5 second reel','€19.99','plan_PRelQw8p82Xe6'],reel10:['10 second reel','€29.99','plan_9KA7lMvKAgIl3'],reel15:['15 second reel','€39.99','plan_VXSVcv4K9DQSI'],website:['Website design','€89.99','plan_6eSNrvrSrwqqf']};
 (async()=>{try{B={name:'Anna Petrova',email:Q.get('e')||'anna.petrova.marque.test@example.org',it:(Q.get('t')||'posts3').split(',').map(k=>({k,t:T[k][0],price:T[k][1],plan:T[k][2],days:'3 to 4 working days',q:'Black and gold, slow and warm',link:''}))}}catch(e){$('h').textContent=e===404?'We cannot find this order.':'That did not work.';$('l').textContent=e===404?'The link may be cut off or old. Write to hello@marque.gallery and we help you.':'Please open the link once more in a minute.';$('s').hidden=false;return}
   const did=Q.get('did');if(did&&/^(succeeded|success)$/.test(Q.get('status')||'')){const i=B.it.find(i=>i.k===did&&!i.paid);if(i)i.paid=true}draw()})();
+})();
 </script></body></html>
