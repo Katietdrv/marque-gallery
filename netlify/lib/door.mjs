@@ -12,6 +12,10 @@ const sign = until => createHmac('sha256', hash('marque-backstage:' + secret()))
 export const stamp = id => createHmac('sha256', hash('marque-ask:' + secret())).update(String(id)).digest('base64url');
 export const stampIsRight = (id, sig) => ready() && typeof sig === 'string' && same(sig, stamp(id));
 
+// the key in a customer's own payment link
+export const paykey = id => createHmac('sha256', hash('marque-pay:' + secret())).update(String(id)).digest('base64url').slice(0, 24);
+export const paykeyIsRight = (id, k) => ready() && typeof k === 'string' && same(k, paykey(id));
+
 export const passwordIsRight = p => ready() && typeof p === 'string' && same(p, secret());
 export const cookie = on => {
   const until = Date.now() + DAYS * 864e5;

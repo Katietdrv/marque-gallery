@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Payment, MARQUE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&family=Limelight&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#140508;color:#fff;font:400 16px/1.6 Montserrat,Helvetica,Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px clamp(18px,4vw,56px);position:relative;z-index:2}header a{color:#fff;text-decoration:none}.logo{font:26px/1 Limelight,serif}.back{font:italic 500 16px/1 "Bodoni Moda",serif;padding:14px 0}.back:hover{text-decoration:underline;text-underline-offset:5px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:clamp(28px,6vw,96px);max-width:1140px;margin:0 auto;padding:clamp(20px,6vh,64px) clamp(18px,4vw,40px) 90px;align-items:start;position:relative}
+.silk{position:fixed;inset:0;background:linear-gradient(90deg,#14050800,#140508b0 60%,#140508),url(art/satin.jpg) 0 0/cover;opacity:.62;pointer-events:none}
+h1{font:500 clamp(38px,5vw,60px)/1.05 "Bodoni Moda",serif;margin:0 0 14px;text-wrap:balance}.lead{margin:0;color:#f6e6e9;max-width:42ch}
+ul{list-style:none;margin:32px 0 0;padding:0}li{border-top:1px solid #ffffff26;padding:18px 0;display:flex;justify-content:space-between;gap:20px}li b{font:500 22px/1.25 "Bodoni Moda",serif;display:block}li span{display:block;font-size:14px;color:#ecd3d9}li .q{white-space:pre-line;overflow-wrap:anywhere}li .pr{font-size:17px;color:#fff;font-weight:600;white-space:nowrap}li.now b{color:#ffb9c6}li.ok .pr{color:#bff0cd}
+.small{font-size:14px;color:#ecd3d9;margin-top:26px}.small a{color:#ffb9c6;text-underline-offset:3px}
+.till{background:#1b090e;border-radius:22px;padding:22px clamp(12px,2vw,22px);box-shadow:0 30px 80px #0008;min-height:420px}.till h2{font:500 26px/1.2 "Bodoni Moda",serif;margin:4px 6px 14px}.till .wait{padding:10px 6px;color:#ecd3d9}
+.btn{display:inline-block;font:italic 500 18px/1 "Bodoni Moda",serif;color:#fff;background:#a81c3f;border:0;border-radius:99px;padding:15px 26px;text-decoration:none;cursor:pointer}.btn:hover{background:#fff;color:#140508}a:focus-visible,.btn:focus-visible{outline:2px solid #fff;outline-offset:4px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:26px;padding-top:12px}.till{min-height:360px;margin:0 -6px}ul{margin-top:20px}li{padding:13px 0}}
+</style></head><body><div class="silk"></div>
+<header><a class="logo" href="/">MARQUE</a><a class="back" href="/">Back to the house</a></header>
+<main><section><h1 id="h">One moment</h1><p class="lead" id="l"></p><ul id="u"></ul><p class="small" id="s" hidden>Questions? Write to <a href="mailto:hello@marque.gallery">hello@marque.gallery</a>. Here are our <a href="/terms" target="_blank">terms and privacy</a>.</p></section>
+<section class="till" id="t" hidden><h2 id="th"></h2><div id="w"></div><p class="wait" id="wt">Opening the safe payment.</p></section></main>
+<script>
+const $=q=>document.getElementById(q),Q=new URLSearchParams(location.search),o=Q.get('o')||'',k=Q.get('k')||'';let B=null,timer=0;
+const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
+const bill=async()=>{const r=await fetch('/api/ask/bill',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:o,k})});if(!r.ok)throw r.status;return r.json()};
+const next=()=>B.it.findIndex(i=>!i.paid&&(i.plan||i.link));
+function draw(){const n=next(),first=(B.name||'').trim().split(/\s+/)[0].slice(0,30),many=B.it.filter(i=>!i.paid&&(i.plan||i.link)).length;
+  $('u').replaceChildren(...B.it.map((i,x)=>{const li=el('li',i.paid?'ok':x===n&&many>1?'now':''),d=el('div');d.append(el('b','',i.t),el('span','','Estimate: '+i.days));if(i.q)d.append(el('span','q',i.q));li.append(d,el('span','pr',i.paid?'Paid':i.price));return li}));$('s').hidden=false;
+  if(n<0){$('t').hidden=true;$('h').textContent=`Thank you${first?', '+first:''}.`;$('l').textContent=`Everything is paid and we are starting now. We just sent an email to ${B.email}. If you do not see it in a few minutes, look in your spam folder.`;document.querySelector('main').style.gridTemplateColumns='minmax(0,680px)';return}
+  $('h').textContent=B.it.some(i=>i.paid)?'One more to pay.':`Almost there${first?', '+first:''}.`;$('l').textContent='We have your order and your idea. We begin as soon as it is paid.';till(B.it[n],many)}
+function till(i,many){const t=$('t');t.hidden=false;clearTimeout(timer);$('th').textContent=many>1?`Pay for ${i.t.toLowerCase()}`:'Your payment';$('wt').hidden=false;$('wt').textContent='Opening the safe payment.';const w=$('w');w.replaceChildren();
+  const other=s=>{$('wt').hidden=true;const a=el('a','btn','Pay '+i.price);a.href=i.plan?`https://whop.com/checkout/${i.plan}/?email=${encodeURIComponent(B.email)}`:i.link;w.replaceChildren(el('p','wait',s),a)};
+  if(!i.plan)return other('You pay for this one safely on Whop. Please use the same email there.');
+  const back=new URL(location.href);back.search='';back.searchParams.set('o',o);back.searchParams.set('k',k);back.searchParams.set('did',i.k);
+  const d=el('div');d.id='till_'+i.k;for(const[a,v]of Object.entries({'plan-id':i.plan,theme:'dark','theme-accent-color':'ruby','prefill-email':B.email,'prefill-name':B.name,'disable-email':'true','adaptive-pricing':'false','return-url':back.href,'on-complete':'marquePaid'}))d.setAttribute('data-whop-checkout-'+a,v);
+  w.append(d);const s=document.createElement('script');s.src='https://js.whop.com/static/checkout/loader.js';s.async=true;s.onerror=()=>other('The payment did not open here. You can pay safely on Whop instead, with the same email.');if(!document.querySelector('script[src*="checkout/loader"]'))document.head.append(s);
+  const t0=Date.now(),see=()=>{const f=w.querySelector('iframe');if(f&&f.offsetHeight>80){$('wt').hidden=true;return}if(Date.now()-t0>15000)return other('The payment did not open here. You can pay safely on Whop instead, with the same email.');timer=setTimeout(see,300)};see()}
+window.marquePaid=()=>{const n=next();if(n<0)return;B.it[n].paid=true;draw();scrollTo({top:0,behavior:'smooth'})};
+const T={posts3:['3 posts','€19.99','plan_MENFbsPPfF3H4'],posts6:['6 posts','€29.99','plan_ldKBxQf9F5n19'],posts9:['9 posts','€39.99','plan_AxOGoOFDC18hR'],reel5:['5 second reel','€19.99','plan_PRelQw8p82Xe6'],reel10:['10 second reel','€29.99','plan_9KA7lMvKAgIl3'],reel15:['15 second reel','€39.99','plan_VXSVcv4K9DQSI'],website:['Website design','€89.99','plan_6eSNrvrSrwqqf']};
+(async()=>{try{B={name:'Anna Petrova',email:Q.get('e')||'anna.petrova.marque.test@example.org',it:(Q.get('t')||'posts3').split(',').map(k=>({k,t:T[k][0],price:T[k][1],plan:T[k][2],days:'3 to 4 working days',q:'Black and gold, slow and warm',link:''}))}}catch(e){$('h').textContent=e===404?'We cannot find this order.':'That did not work.';$('l').textContent=e===404?'The link may be cut off or old. Write to hello@marque.gallery and we help you.':'Please open the link once more in a minute.';$('s').hidden=false;return}
+  const did=Q.get('did');if(did&&/^(succeeded|success)$/.test(Q.get('status')||'')){const i=B.it.find(i=>i.k===did&&!i.paid);if(i)i.paid=true}draw()})();
+</script></body></html>

@@ -1,7 +1,7 @@
 // Whop tells us here that somebody paid. Every message is signed with WHOP_WEBHOOK_SECRET, which lives only in Netlify.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { json } from '../lib/door.mjs';
-import { store, thingOf, tariff, paidLetter, cameLetter, send, edit, isMail } from '../lib/post.mjs';
+import { store, thingOf, tariff, paidLetter, cameLetter, send, edit, isMail, thanks_ } from '../lib/post.mjs';
 
 const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
 function signed(req, raw) {
@@ -38,8 +38,8 @@ export default async req => {
       }
       if (ask) await s.setJSON(key, { ...p, ask: ask.id });
     }
-    const went = k && isMail(email) ? await send(s, email, paidLetter(shop, ask?.name || name, k, !!ask), 'paid-' + p.id) : false;
-    if (ask && went) await edit(s, 'asks/' + ask.id, a => { a.wrote = { ...a.wrote, paid: Date.now() } });
+    if (ask) await thanks_(s, ask);
+    else if (k && isMail(email)) await send(s, email, paidLetter(shop, name, k), 'paid-' + p.id);
     await send(s, '', cameLetter(p, ask), 'came-' + p.id);
   }
   return json({ ok: true });
