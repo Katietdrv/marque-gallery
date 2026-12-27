@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>MARQUE backstage</title>
+<link rel="icon" href="art/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Limelight&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--wine:#5a0a1d;--red:#b00d35;--black:#0c0607;--gold:#ead2a2}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--wine);color:#fff;font:16px/1.55 Montserrat,system-ui,sans-serif;min-height:100vh}
+h1,h2{font-family:"Bodoni Moda",Didot,serif;font-weight:500;line-height:1.05;letter-spacing:-.02em;margin:0}p{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border:1px solid currentColor;background:none;color:inherit;font:600 14px/1.2 Montserrat,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{background:#fff;color:var(--black);border-color:#fff}.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--black)}.btn.gold:hover{background:#fff}.btn:disabled{opacity:.4;pointer-events:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--black);border-bottom:1px solid #7c1f35;padding:9px clamp(16px,3vw,40px);position:sticky;top:0;z-index:5}
+header b{font:400 22px "Limelight","Bodoni Moda",serif}header div{display:flex;gap:10px}
+main{max-width:1280px;margin:0 auto;padding:clamp(34px,6vw,64px) clamp(16px,3vw,40px) 90px}
+h1{font-size:clamp(38px,6vw,72px)}h2{font-size:clamp(30px,4vw,46px)}
+.lead{color:#f1d6dc;margin-top:12px;max-width:60ch}
+#door{max-width:440px;margin:9vh auto 0;padding:0 18px}
+#door input{display:block;width:100%;margin:8px 0 18px;border:0;border-bottom:2px solid var(--gold);background:rgba(0,0,0,.28);color:#fff;font:500 18px Montserrat,sans-serif;padding:0 14px;min-height:52px}
+#door label{display:block;margin-top:28px;font-weight:600;font-size:14px}#door .btn{width:100%}
+.say{margin-top:16px;padding:14px 16px;background:var(--black);border-left:3px solid var(--gold);font-size:15px}
+.drop{display:grid;place-items:center;text-align:center;border:2px dashed var(--gold);min-height:130px;padding:22px;margin-top:22px;cursor:pointer}
+.drop:hover,.drop.over{background:rgba(255,255,255,.07)}.drop:focus-within{outline:3px solid var(--gold);outline-offset:3px}.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{display:block;font:500 clamp(24px,3vw,34px)/1.15 "Bodoni Moda",serif}.drop span span{color:#f1d6dc;font-size:15px;display:block;margin-top:8px}
+#jobs{list-style:none;margin:14px 0 0;padding:0}#jobs li{padding:12px 0;border-top:1px solid #93142f;font-size:15px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}#jobs li i{grid-column:1/-1;height:4px;background:#2c040e}#jobs li i::after{content:"";display:block;height:100%;width:calc(var(--k,0)*100%);background:var(--gold);transition:width .2s}
+#jobs .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}#jobs .bad{color:#ffd0d8}
+.opt{display:flex;flex-wrap:wrap;gap:22px;margin:26px 0 8px}.opt label,.wide_{font-weight:600;font-size:14px;display:block}#shopf input,#shopf select{display:block;width:100%;margin-top:5px;border:0;border-bottom:2px solid var(--gold);background:rgba(0,0,0,.28);color:#fff;font:500 16px Montserrat,sans-serif;min-height:46px;padding:0 12px;border-radius:0}#shopf select option{color:#000}.opt label{width:170px}.wide_{margin:22px 0}
+.tariff>div{display:grid;grid-template-columns:minmax(110px,.9fr) 110px minmax(150px,1.2fr) minmax(170px,2fr);gap:14px;padding:12px 0;border-top:1px solid #93142f;align-items:end}.tariff b{font:500 21px/1.2 "Bodoni Moda",serif;padding-bottom:11px}.tariff label{font-size:13px;font-weight:600}@media(max-width:760px){.tariff>div{grid-template-columns:1fr 1fr}.tariff b,.tariff label:last-child{grid-column:1/-1;padding:0}}
+.two{gap:16px;cursor:default}.two>div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:min(100%,680px)}.two input[type=url]{position:static;opacity:1;flex:1 1 220px;width:auto;height:46px;border:0;border-bottom:2px solid var(--gold);background:rgba(0,0,0,.28);color:#fff;font:500 16px Montserrat,sans-serif;padding:0 12px}
+.shopp{border-top:2px solid var(--gold);margin-top:34px;padding-top:18px}.shopp h3{font:500 30px/1.1 "Bodoni Moda",serif;margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.tick{display:inline-flex!important;align-items:center;gap:9px;font:600 14px Montserrat,sans-serif;cursor:pointer;min-height:44px}.tick input{appearance:auto;display:inline-block!important;width:20px!important;height:20px;min-height:0!important;margin:0!important;accent-color:var(--gold)}
+.txt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px;margin:14px 0 20px}.txt label{font-size:13px;font-weight:600}.txt .w{grid-column:1/-1}@media(max-width:760px){.txt{grid-template-columns:minmax(0,1fr)}}
+.save{position:sticky;bottom:0;background:var(--wine);padding:14px 0;display:flex;flex-wrap:wrap;gap:16px;align-items:center;z-index:2}.save .say{margin:0;flex:1 1 260px}
+.card .tag.l{left:auto;right:8px;top:auto;bottom:8px;background:var(--gold);color:var(--black)}.inshop{font-size:14px!important;margin-top:4px}
+#live{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--black);color:#fff;overflow:hidden}#live[open]{display:flex;flex-direction:column}#live form{margin:0}.lt{display:flex;align-items:center;gap:20px;padding:10px 20px}.lt b{font:500 24px "Bodoni Moda",serif}.lt label{flex:1;display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px}.lt input{flex:0 1 340px;border:0;border-bottom:2px solid var(--gold);background:#23090f;color:#fff;font:500 16px Montserrat,sans-serif;min-height:42px;padding:0 12px}
+.lbox{position:relative;flex:1 1 0;min-height:0;aspect-ratio:16/10;margin:0 auto;max-width:100%;background:#fff;overflow:hidden}.lbox iframe{position:absolute;left:0;top:0;width:1440px;height:900px;border:0;transform-origin:0 0;background:#fff}#lcount{position:absolute;inset:0;display:grid;place-items:center;font:400 190px "Limelight",serif;color:var(--gold);background:#0c0607b8;pointer-events:none}
+.lb{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 20px 14px}.lb>div{display:flex;gap:10px;flex:none}.lb p{font-size:15px;max-width:76ch}.lb input{position:absolute;opacity:0;width:1px;height:1px}@media(max-width:760px){.lb{flex-direction:column;align-items:stretch}.lb>div{flex-wrap:wrap}.lt b{display:none}}
+section{margin-top:64px;scroll-margin-top:92px}.jump{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.wall.wide{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.wide .card .im{aspect-ratio:16/10}.card .no{position:absolute;right:8px;top:8px;min-width:34px;height:34px;padding:0 8px;background:var(--gold);color:var(--black);font:400 19px/34px "Limelight",serif;text-align:center}.card .im[draggable]{cursor:grab}.card.held{opacity:.35}.card.to{outline:3px dashed var(--gold);outline-offset:8px}.hallmark{grid-column:1/-1;border-top:1px solid #a8475f;padding-top:12px;font:500 24px "Bodoni Moda",serif;color:var(--gold)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:30px 22px;margin-top:24px}
+.card{display:flex;flex-direction:column}.card .im{aspect-ratio:4/5;border:9px solid var(--gold);outline:1px solid #7c1f35;background:#230309 center/cover;position:relative}
+.card.off .im{opacity:.32}.card .tag{position:absolute;left:8px;top:8px;background:var(--black);font-weight:600;font-size:12.5px;padding:4px 9px}
+.card input{width:100%;border:0;border-bottom:1px solid #a8475f;background:none;color:#fff;font:500 14px Montserrat,sans-serif;min-height:40px;padding:0 2px}.card input:focus{border-color:var(--gold)}.card .t{font:500 22px "Bodoni Moda",serif;margin-top:12px;min-height:46px}
+.card .own{font:500 22px/1.2 "Bodoni Moda",serif;margin:14px 0 10px}
+.acts{display:flex;gap:8px;margin-top:10px}.acts .btn{min-height:44px;padding:0 12px}.acts .g{flex:1}.acts .sure{background:var(--red);border-color:var(--red)}
+.card video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+@media(max-width:520px){.wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.wall.wide{grid-template-columns:minmax(0,1fr)}.card .im{border-width:6px}.acts{flex-wrap:wrap}.acts .g{flex:1 0 100%}.acts .btn:not(.g){flex:1}header .btn{padding:0 13px}}
+.ask{background:linear-gradient(160deg,#30101a,#1a080e);border-radius:24px;padding:24px clamp(18px,2.6vw,30px);margin-top:20px;box-shadow:0 18px 44px #0004}.ask.fin{opacity:.6}.ask .top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}.ask h3{font:500 28px/1.1 "Bodoni Moda",serif;margin:0}.ask .top p,.ask .sm{font-size:14px;color:#f1d6dc}.ask a{color:#ffc2cd;overflow-wrap:anywhere}.ask .it_{border-top:1px solid #ffffff1c;margin-top:16px;padding-top:16px}.ask h4{font:500 21px/1.2 "Bodoni Moda",serif;margin:0;display:flex;justify-content:space-between;gap:14px}.ask .say_{font-size:17px;line-height:1.5;margin-top:8px;white-space:pre-line;overflow-wrap:anywhere}.ask .ln{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px}
+.fl{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.fl figure{margin:0;width:120px}.fl figure>button,.fl figure>a{display:grid;place-items:center;width:120px;height:150px;border:0;border-radius:14px;background:#4a0f1f center/cover;color:#fff;font:italic 500 16px "Bodoni Moda",serif;overflow:hidden;cursor:pointer;padding:8px;text-align:center}.fl video{width:120px;height:150px;border-radius:14px;object-fit:cover;background:#000;display:block}.fl figcaption{margin-top:6px;font-size:13px}
+</style><link rel="stylesheet" href="gems.css"></head>
+<body>
+<form id="door" hidden><h1>Backstage</h1><p class="lead">Only for the people who hang the pictures.</p><input type="text" name="username" value="marque" autocomplete="username" hidden><label>Password<input type="password" id="pw" autocomplete="current-password" required></label><button class="btn gold">Come in</button><p class="say" id="dsay" role="alert" hidden></p></form>
+<div id="in" hidden>
+<header><b>MARQUE</b><div><a class="btn" href="/" target="_blank" rel="noopener">See the house</a><button class="btn" id="out">Leave</button></div></header>
+<main>
+<h1>Backstage</h1><p class="lead">Hang things here and they appear in the house about half a minute later. Number 1 is what people see first when they walk in. Drag a picture to a new place, or use the arrows.</p>
+<nav class="jump"><a class="btn gold" href="#s0">Requests <span id="rn"></span></a><a class="btn" href="#s1">Art room</a><a class="btn" href="#s2">Cinema</a><a class="btn" href="#s3">Website room</a><a class="btn" href="#s4">The shop</a></nav>
+<ul id="jobs" aria-live="polite"></ul>
+<section id="s0"><h2>Requests</h2><p class="lead" id="nask">Every order lands here with the idea, the links and the files.</p><div id="asks"></div></section>
+<section id="s1"><h2>The art room</h2><p class="lead" id="nposter"></p><label class="drop" data-k="poster"><span><b>Add posters</b><span>Upright pictures look best, 4:5 like an Instagram post. JPG, PNG or WebP.</span></span><input type="file" accept="image/*" multiple></label><div class="wall" id="poster"></div></section>
+<section id="s2"><h2>The cinema</h2><p class="lead" id="nfilm"></p><label class="drop" data-k="film"><span><b>Add reels</b><span>Any shape, the screen fits it. MP4 up to 80 MB.</span></span><input type="file" accept="video/mp4,video/webm,video/quicktime" multiple></label><div class="wall" id="film"></div></section>
+<section id="s3"><h2>The website room</h2><p class="lead" id="nsite"></p><label class="drop" data-k="site"><span><b>Add website videos</b><span>Record the website on a computer, wide like a screen (16:9 or 16:10). MP4 up to 80 MB.</span></span><input type="file" accept="video/mp4,video/webm,video/quicktime" multiple></label><form class="drop two" id="livef"><span><b>Add a website people can use</b><span>Paste its link, or drop its index.html or .zip here. People can click and scroll in it, in the shop and in the website room.</span></span><div><input id="lurl" type="url" inputmode="url" placeholder="https://" aria-label="Link of the website"><button class="btn gold">Use this link</button><label class="btn">Choose a file<input type="file" id="lfile" accept=".html,.htm,.zip,text/html,application/zip"></label></div></form><div class="wall wide" id="site"></div></section>
+<section id="s4"><h2>The shop</h2><p class="lead">Prices, estimates and every text of the three shop pages. Write an estimate the way you say it, like 3 to 4 working days. Change what you want and press Save. The shop follows within half a minute. What you leave empty keeps our text, and an empty price stays invisible. Use the same price here and on Whop, because Whop is where people pay.</p>
+<form id="shopf"><div class="opt"><label>Currency<select id="cur"><option>€</option><option>$</option><option>£</option><option>лв</option></select></label><label>Rounds of changes<input id="chg" inputmode="numeric" maxlength="2"></label></div>
+<div id="tariff"></div><label class="wide_">Line under every estimate<input id="est" maxlength="160"></label><label class="wide_">Refund rule<input id="ref" maxlength="300"></label><div class="save"><button class="btn gold">Save the shop</button><p class="say" id="ssay" role="status" hidden></p></div></form></section>
+</main></div>
+<dialog id="live"><form method="dialog"><div class="lt"><b>Your website</b><label>Name<input id="lname" maxlength="40"></label><button class="btn" id="lno" type="button">Cancel</button></div></form>
+<div class="lbox" id="lbox"><iframe id="lif" title="Your website"></iframe><div id="lcount" hidden></div></div>
+<div class="lb"><p id="lsay" role="status"></p><div><button class="btn gold" id="lrec" type="button">Film it for the wall</button><label class="btn" id="lown">Use my own video or picture<input type="file" id="lmed" accept="video/mp4,video/webm,video/quicktime,image/*"></label><button class="btn gold" id="lsave" type="button" hidden>Save</button></div></div></dialog>
+<script src="looks.js"></script>
+<script src="settings.js"></script>
+<script src="backstage.js"></script>
+</body>
+</html>

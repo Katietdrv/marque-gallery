@@ -1,0 +1,13 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+/tex/*
+  Cache-Control: public, max-age=604800
+/art/*
+  Cache-Control: public, max-age=604800
+/people/*
+  Cache-Control: public, max-age=604800
+/backstage*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

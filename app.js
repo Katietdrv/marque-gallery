@@ -1,0 +1,209 @@
+/* Links, days and rules live in settings.js. The order form is made for Netlify Forms. */
+
+let tt;const toast=s=>{const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
+const store={get(k){try{return JSON.parse(localStorage.getItem('bm-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('bm-'+k,JSON.stringify(v))}catch{}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const D=id=>$('#'+id),openD=id=>{$$('dialog[open]').forEach(d=>d.close());D(id).showModal();ON[id]?.()},closeD=()=>$$('dialog[open]').forEach(d=>d.close());
+let again='';const ON={basket:()=>drawBasket(),shop:()=>{again='';SHOP.open()},prog:()=>booth(),studio:()=>step(1)};
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-open]');if(!b)return;if(b.matches('.x,.cl')){const d=b.closest('dialog');d.close();if(d.id==='basket'&&again){const t=again;again='';closeD();D('shop').showModal();SHOP.open(t);return}}if(b.dataset.open){if(b.dataset.open!=='shop'||entered||!b.closest('#hero'))openD(b.dataset.open);else openD('shop')}if(b.dataset.go!=null){closeD();goRoom(+b.dataset.go)}});
+$$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+
+/* ---------- buttons: a soft light follows the hand ---------- */
+document.addEventListener('pointermove',e=>{const b=e.target.closest?.('.btn,.x,.bk');if(b){const r=b.getBoundingClientRect();b.style.setProperty('--gx',(e.clientX-r.left)/r.width*100+'%');b.style.setProperty('--gy',(e.clientY-r.top)/r.height*100+'%')}},{passive:true});
+
+/* ---------- entrance: up the red carpet, break the glass, walk in ---------- */
+let entered=false,going=false,later=null;const hero=$('#hero'),logo=new Image(),glass=mk(1500,1620);
+function paintGlass(cr,k){const x=glass.getContext('2d'),w=1000,h=1080;x.setTransform(1.5,0,0,1.5,0,0);x.globalAlpha=1;x.fillStyle='#120003';x.fillRect(0,0,w,h);
+  if(logo.naturalWidth){const s=logo.naturalWidth;x.imageSmoothingQuality='high';x.drawImage(logo,0,2,s,6,0,0,w,42);x.drawImage(logo,0,s-8,s,6,0,1038,w,42);x.drawImage(logo,0,40,w,1000)}
+  if(cr){x.save();x.beginPath();x.arc(cr.hit[0],cr.hit[1],1500*k,0,7);x.clip();for(const[c,l]of[['rgba(255,226,205,.16)',6],['#ffe6d4',1.5]]){x.strokeStyle=c;x.lineWidth=l;for(const s of cr.out){path(x,s.p);x.stroke()}}x.restore()}HOUSE.setPane?.(glass)}
+logo.onload=()=>paintGlass();logo.src='art/marque.jpg';if(!HOUSE.can)document.body.classList.add('still');
+function enter_(then){if(going||entered)return;going=true;hero.style.opacity=0;setTimeout(()=>hero.hidden=true,500);if(!HOUSE.ready||HOUSE.flat){entered=true;flat();then?.();return}
+  HOUSE.live=HOUSE.lock=true;HOUSE.max=8.5;const inside=()=>{entered=true;HOUSE.lock=false;HOUSE.max=0;$('#hint').hidden=false;setTimeout(()=>$('#hint').style.opacity=0,9000);if(later||then)(later||then)();else setBar('Welcome in','Three doors. Posters on the left, films on the right, websites straight ahead.',[['Art room',()=>goRoom(1)],['Cinema',()=>goRoom(2)],['Drawing room',()=>goRoom(3)]])};
+  HOUSE.walk(4,0,13.9,0,.2,()=>{const hit=[772,814],c=cutGlass(1000,1080,hit,0,9);let n=0;const step=()=>{paintGlass(c,++n/9);if(n<9)setTimeout(step,28);else setTimeout(()=>{HOUSE.smash(hit[0]/1000,hit[1]/1080);setTimeout(()=>{HOUSE.max=3.4;HOUSE.walk(0,0,5.4,0,.13,inside)},calm?0:520)},calm?0:260)};step()})}
+$('#enter').onclick=()=>enter_();HOUSE.ontap=h=>{if(h?.k==='gate')enter_()};
+
+/* ---------- rooms ---------- */
+const bar=$('#bar');function setBar(t,p,bs){if(!t){bar.classList.add('off');return}bar.children[0].children[0].textContent=t;bar.children[0].children[1].textContent=p||'';const q=bar.children[1];q.innerHTML='';(bs||[]).forEach(([l,f],i)=>{const b=document.createElement('button');b.className='btn'+(i?'':' gold');b.textContent=l;b.onclick=f;q.append(b)});bar.classList.remove('off')}
+const ROOMBAR=[()=>setBar('The foyer','Posters on the left, films on the right, websites straight ahead.',[['Open the shop',()=>openD('shop')]]),
+ ()=>setBar(hallName('p','The art room'),'Our posters, on real walls. The empty gold frame at the far end is yours.',[['Make my posts',()=>openD('studio')],...hallBtn('p',1),['Walk to my frame',toFrame]]),
+ ()=>setBar('The cinema','Reels and videos on the big screen. Tickets are on the house.',[['Choose films',()=>openD('prog')]]),
+ ()=>setBar(hallName('t','The drawing room'),'Website styles, all alive on the walls. Press the one you like.',[['Try the first one',()=>pickSite(HOUSE.halls.t*HOUSE.fit('t'))],...hallBtn('t',3)]),
+ ()=>setBar('The forecourt','The party can wait a minute. Look up.',[['Go back in',()=>goRoom(0)]])];
+const goRoom=r=>{const f=()=>HOUSE.ready?HOUSE.go(r):flat(r);if(!entered){if(going)later=f;else enter_(f)}else{if(HOUSE.play)stopFilm();if(HOUSE.ready&&HOUSE.room===r&&!HOUSE.sitting()){HOUSE.go(r);ROOMBAR[r]()}else f()}};
+const toFrame=()=>{HOUSE.walk(1,HOUSE.tall()?-32:-33.4,-4,-PI/2,.1);setBar('This frame is empty','Bring a photo and see your product hanging here.',[['Put mine in it',()=>openD('studio')]])};
+// without 3D, the same rooms open as pages
+const flat=r=>{setBar('Welcome in','Your browser cannot show the 3D house, but everything inside is open.',[['Posters',()=>showPoster(0)],['Make my posts',()=>openD('studio')],['Websites',()=>openSite(0)],['Shop',()=>openD('shop')]]);if(r===1)openD('studio');if(r===3)openSite(0);if(r===2)openD('shop')};
+HOUSE.onroom=(r,soon)=>{if(r===3)walls();else SITES.forEach(s=>s.tv?.pause());if(!entered)return;$$('.rooms [data-go]').forEach(b=>+b.dataset.go===r?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));if(!soon&&!HOUSE.play)ROOMBAR[r]()};
+const tip=$('#tip');HOUSE.onhover=(h,x,y)=>{HOUSE.peek=h?.k==='door'&&h.to?h.to:0;tip.style.opacity=h?1:0;if(h){tip.textContent=h.t;tip.style.transform=`translate(${Math.min(x+16,innerWidth-tip.offsetWidth-10)}px,${y+18}px)`}};
+// more pictures than frames: the room goes on in the next hall, behind the curtain
+const hallName=(k,t)=>{const n=HOUSE.count(k);return n>1?`${t}, hall ${HOUSE.halls[k]+1} of ${n}`:t},hallBtn=(k,r)=>HOUSE.count(k)>1?[['Next hall',()=>hall(k,r,(HOUSE.halls[k]+1)%HOUSE.count(k))]]:[];
+let moving=false;async function hall(k,r,n,then){if(moving)return;moving=true;const d=$('#drape');tvOff();setBar();d.classList.add('on');await new Promise(q=>setTimeout(q,calm?0:850));SITES.forEach(s=>s.tv?.pause());await Promise.race([HOUSE.hang(k,n),new Promise(q=>setTimeout(q,9000))]);HOUSE.jump(r);await new Promise(q=>setTimeout(q,calm?0:250));d.classList.remove('on');moving=false;if(k==='t')walls();then?then():ROOMBAR[r]()}
+const pickSite=(i,slot)=>{if(slot==null){const n=Math.floor(i/HOUSE.fit('t'));if(n!==HOUSE.halls.t)return hall('t',3,n,()=>pickSite(i));slot=HOUSE.slot('t',i)}
+  const s=SITES[i],p=[[-4.6,-13.2,-PI/2],[-4.6,-18.6,-PI/2],[-3.9,-24.2,0],[3.9,-24.2,0],[4.6,-18.6,PI/2],[4.6,-13.2,PI/2]][slot];HOUSE.walk(3,p[0],p[1],p[2],.2);setBar(s.n,s.l,[['Open it',()=>openSite(i)],['Next style',()=>pickSite((i+1)%SITES.length)]])};
+HOUSE.onpick=h=>{if(!h)return;if(h.k==='gate'){goRoom(h.room?0:4);return}if(h.k==='door')goRoom(h.to);
+  else if(h.k==='poster'){const n=HOUSE.at('p',h.i),a=ART[n];{const b=HOUSE.tall()?1:0;HOUSE.walk(1,h.at[0]-Math.sin(h.yaw)*b,h.at[2]+Math.cos(h.yaw)*b,h.yaw,.12)};setBar(a.t,a.l,[['Make mine like this',()=>openD('studio')],['See it big',()=>showPoster(n)]])}
+  else if(h.k==='yours')toFrame();else if(h.k==='shop')openD('shop');else if(h.k==='logo')goRoom(4);
+  else if(h.k==='tower'){toast('Cheers. This one is on us.');HOUSE.walk(0,0,2.8,0,.02)}
+  else if(h.k==='guest'){toast(h.say);if(h.shop)setTimeout(()=>openD('shop'),900)}
+  else if(h.k==='site')pickSite(HOUSE.at('t',h.i),h.i);
+  else if(h.k==='film'){const n=HOUSE.at('f',h.i);toggleFilm(n);const f=FILMS[n];setBar(f.t,queue.includes(n)?'It is on tonight\'s programme.':'Taken off tonight\'s programme.',[['To the ticket booth',()=>openD('prog')]])}
+  else if(h.k==='seat'){if(HOUSE.play)return;seatId=h.id;HOUSE.sit(h.id);setBar('Seat '+h.id,'Good choice. What are we watching?',[['Choose films',()=>openD('prog')],['Stand up',()=>{HOUSE.stand();ROOMBAR[2]()}]])}};
+
+/* ---------- posters ---------- */
+let pi=0;const showPoster=i=>{pi=mod(i,ART.length);const a=ART[pi],im=$('#box img');im.src=a.src;im.alt=`${a.t} poster. ${a.l}`;if(!D('box').open)openD('box')};
+$$('#box .a').forEach(b=>b.onclick=()=>showPoster(pi+ +b.dataset.s));D('box').addEventListener('keydown',e=>{if(e.key==='ArrowRight')showPoster(pi+1);if(e.key==='ArrowLeft')showPoster(pi-1)});$('#bmine').onclick=()=>openD('studio');
+
+/* ---------- posts: photos, vibe, note, basket ---------- */
+const sample=new Image();sample.src='art/sample.jpg';let photos=[],count=9,vibe=0,big_=0,st=1;
+const shots=()=>photos.length?photos:[sample];
+const brand=()=>{BR={n:$('#pname').value.trim()||(photos.length?'Your name':'Midnight'),l:$('#pline').value.trim()||(photos.length?'':'No explanation.')}};
+function step(n){st=n;brand();[1,2,3].forEach(i=>$('#st'+i).hidden=i!==n);$('#steps').innerHTML=['Your product','Your vibe','Your posts'].map((s,i)=>i+1===n?`<b>${s}</b>`:`<span>${s}</span>`).join('');D('studio').scrollTop=0;if(n===1)thumbs();if(n===2)drawVibes();if(n===3)drawMine()}
+$$('[data-step]').forEach(b=>b.onclick=()=>step(+b.dataset.step));
+function thumbs(){$$('#nums button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===count));$('#phs').textContent=photos.length?`${photos.length} of ${count} added. They stay on your device until you send your order.`:`One is enough, or up to ${count}. They stay on your device until you send your order.`;$('#ph').innerHTML=photos.map(p=>`<i style="background-image:url(${p.src})"></i>`).join('')}
+$('#nums').onclick=e=>{const b=e.target.closest('button');if(b){count=+b.dataset.n;photos=photos.slice(0,count);thumbs()}};
+const read=f=>new Promise(r=>{if(!f.type.startsWith('image/'))return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>{toast('One photo did not open. Try a JPG or PNG.');r(null)};i.src=URL.createObjectURL(f)});
+async function take(fs){const l=(await Promise.all([...fs].slice(0,9).map(read))).filter(Boolean);if(!l.length)return;photos=[...photos,...l].slice(-count);pic=photos[0];thumbs();if(st>1)step(st)}
+$('#file').onchange=e=>{take(e.target.files);e.target.value=''};const dz=$('#drop');for(const v of['dragover','dragleave','drop'])dz.addEventListener(v,e=>{e.preventDefault();dz.classList.toggle('over',v==='dragover');if(v==='drop')take(e.dataTransfer.files)});
+function feed(cv_,v,w){const cw=w/3,ch=cw*1.25,r=count/3;cv_.width=w;cv_.height=ch*r;const c=cv_.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,w,ch*r);for(let i=0;i<count;i++)post(c,VIBES[v],i,shots(),(i%3)*cw+(i%3?1.5:0),Math.floor(i/3)*ch+(i>2?1.5:0),cw-1.5,ch-1.5)}
+const hd=()=>`<span class="hd"><span class="av" style="background-image:url(${shots()[0].src})"></span><span>${esc(nm().toLowerCase().replace(/\s+/g,'.'))}<small>${count} posts</small></span></span>`;
+function drawVibes(){$('#vibes').innerHTML=VIBES.map((v,i)=>`<button data-v="${i}"><span class="phone">${hd()}<canvas></canvas></span><h3>${v.n}</h3><p>${v.l}</p></button>`).join('');$$('#vibes canvas').forEach((c,i)=>setTimeout(()=>feed(c,i,540),i*25))}
+$('#vibes').onclick=e=>{const b=e.target.closest('button');if(b){vibe=+b.dataset.v;big_=0;step(3)}};
+const bigc=$('#big'),bx=bigc.getContext('2d'),bn_=mk(864,1080),bo=mk(864,1080),bcut=cutGlass(864,1080,[520,470],0,9);let bt=0;
+function hang(anim){if(anim&&!calm){bo.getContext('2d').drawImage(bigc,0,0);bt=performance.now()}post(bn_.getContext('2d'),VIBES[vibe],big_,shots(),0,0,864,1080);bx.setTransform(1,0,0,1,0,0);if(!bt)bx.drawImage(bn_,0,0);HOUSE.setYours?.(bn_)}
+function drawMine(){const v=VIBES[vibe];$('#vt').textContent=v.n+' suits you';$('#st3 .hd').outerHTML=hd();feed($('#feed'),vibe,720);hang();$('#padd').textContent=`Add these ${count} posts`}
+$('#feed').onclick=e=>{const r=e.target.getBoundingClientRect(),c=Math.floor((e.clientX-r.left)/r.width*3),w=Math.floor((e.clientY-r.top)/r.height*count/3);const i=clamp(w*3+c,0,count-1);if(i!==big_){big_=i;hang(true)}};
+const small_=c=>{const s=mk(148,184);s.getContext('2d').drawImage(c,0,0,148,184);return s.toDataURL('image/jpeg',.8)};
+$('#padd').onclick=async()=>{const id=uid();if(photos.length)await keep(id,photos);put({k:'posts'+count,id,ph:photos.length,t:`${count} posts`,d:`${VIBES[vibe].n} vibe`+($('#pname').value.trim()?` for ${nm()}`:''),q:$('#pnote').value.trim(),im:small_(bn_)});$('#pnote').value='';if(HOUSE.ready&&entered){toFrame();setBar('Look, it is hanging','Your post is in the gold frame. We will design the real set for you.',[['Open my basket',()=>openD('basket')],['Keep shopping',()=>ROOMBAR[1]()]])}};
+
+/* ---------- prices, set backstage ---------- */
+const KINDS=['posts3','posts6','posts9','reel5','reel10','reel15','name','website','all'];SET.price={};SET.cur='€';
+function tariff(s){if(!s)return;SET.cur=s.cur||'€';for(const k of KINDS){if(s.p?.[k]!=null&&s.p[k]!=='')SET.price[k]=+s.p[k];if(s.w?.[k])SET.whop[k]=s.w[k];if(s.d?.[k])SET.ready[k]=String(s.d[k])}if(s.note)SET.note=s.note;if(s.changes!=null&&s.changes!=='')SET.changes=+s.changes;if(s.refund)SET.refund=s.refund;for(const p of['posts','reel','site'])for(const k of['t','l','g','m'])if(s.tx?.[p]?.[k])SET.text[p][k]=s.tx[p][k];if(Array.isArray(s.off))SET.off=s.off}
+const cash=n=>{const t=Number.isInteger(n)?String(n):n.toFixed(2);return SET.cur==='лв'?t+' лв':SET.cur+t},price=k=>SET.price[k]!=null?cash(SET.price[k]):'';
+const total=l=>{const p=l.map(b=>SET.price[kind(b)]);return p.length&&p.every(x=>x!=null)?cash(Math.round(p.reduce((a,b)=>a+b,0)*100)/100):''};
+/* ---------- basket ---------- */
+let basket=store.get('basket');if(!Array.isArray(basket))basket=[];
+const uid=()=>Math.random().toString(36).slice(2,10);
+// the estimate in her own words; a bare number still reads well
+const est=(k,short)=>{const v=String(SET.ready[k]||'5 to 7 working days').trim(),t=/^\d+$/.test(v)?`about ${v} working ${v==='1'?'day':'days'}`:v;return short?t.replace(/^about /,'').replace(' working',''):t};
+const kind=b=>b.k||(/^(\d) posts/.test(b.t)?'posts'+b.t[0]:/(\d+) second/.test(b.t)?'reel'+b.t.match(/(\d+) second/)[1]:/Website/.test(b.t)?'website':/All/.test(b.t)?'all':'name');
+// photos wait in the visitor's own browser until the order is sent
+const dbs=()=>new Promise((r,j)=>{const q=indexedDB.open('marque',1);q.onupgradeneeded=()=>q.result.createObjectStore('ph');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}),mem={};
+const dbx=async(m,f)=>{const d=await dbs();return new Promise((r,j)=>{const q=f(d.transaction('ph',m).objectStore('ph'));q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})};
+const shrink=(im,s,q)=>new Promise(r=>{const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,s/Math.max(w,h)),c=mk(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);c.toBlob(r,'image/jpeg',q)});
+const keep=async(id,ims,add)=>{const l=(await Promise.all(ims.map(i=>shrink(i,2000,.88)))).filter(Boolean),o=add?await kept(id):[];mem[id]=[...o,...l];try{await dbx('readwrite',s=>s.put(mem[id],id))}catch{}},kept=async id=>{if(mem[id])return mem[id];try{return mem[id]=await dbx('readonly',s=>s.get(id))||[]}catch{return[]}},lose=async id=>{delete mem[id];try{await dbx('readwrite',s=>s.delete(id))}catch{}};
+const keepFiles=async(id,l)=>{const o=[...await kept(id),...l];mem[id]=o;try{await dbx('readwrite',s=>s.put(o,id))}catch{}};
+const allFiles=async()=>{const o=[];for(const b of basket)if(b.id)for(const p of await kept(b.id))o.push(p);return[...o,...await kept('order')]},allPhotos=async()=>(await allFiles()).filter(b=>!isV(b));
+const badge=()=>$('#bn').textContent=basket.length;
+function put(it){basket.push(it);store.set('basket',basket);badge();if($('#shop').open){for(const d of['view','own'])if(D(d).open)D(d).close();SHOP.added(kind(it));return}closeD();openD('basket')}
+let shown_=[];const count_=l=>{const v=l.filter(isV).length,n=l.length-v;return[n&&`${n} ${n===1?'photo':'photos'}`,v&&`${v} ${v===1?'video':'videos'}`].filter(Boolean).join(' and ')};
+async function phCount(){const l=await allFiles();$('#opt').textContent=l.length?'Add more photos or videos':'Add photos or videos';$('#ops').textContent=l.length?`${count_(l)} ${l.length===1?'goes':'go'} with your order.`:'Your product, your logo, anything we should see. You can also send them later.';shown_.forEach(u=>URL.revokeObjectURL(u));shown_=l.slice(0,9).map(b=>URL.createObjectURL(b));$('#opv').innerHTML=shown_.map((u,i)=>isV(l[i])?`<i><video src="${u}#t=0.1" muted playsinline preload="metadata"></video></i>`:`<i style="background-image:url(${u})"></i>`).join('');
+  for(const[i,b]of basket.entries()){const n=b.id&&count_(await kept(b.id)),e=$(`#items [data-x="${i}"]`);if(e&&n)e.textContent=n}}
+const dress=(b,i)=>{const[a,q]=b.d.split(/\.? ?Your idea: /),w=b.q||q;return(a?`<p>${esc(a)}</p>`:'')+(w&&!b.ask?`<p class="q">${esc(w)}</p>`:`<textarea data-q="${i}" rows="2" maxlength="800" aria-label="Your idea for ${esc(b.t)}" placeholder="Tell us your idea in a few words">${esc(b.q||'')}</textarea><p class="need" role="alert"></p>`)+`<div class="ex">${(b.ln||[]).map(l=>`<span>${esc(l)}</span>`).join('')}<span data-x="${i}"></span></div>`};
+function drawBasket(){const m=basket.length,pays=basket.filter(b=>link(kind(b))).length;$('#bthx').hidden=true;$('#bnow').hidden=false;$('#omsgbox').hidden=true;$('#order').hidden=!m;$('#blead').textContent=m?'Tell us where to write and we take it from here.':'';
+  $('#items').innerHTML=m?basket.map((b,i)=>`<li><img src="${esc(b.im)}" alt=""><div><b>${esc(b.t)}</b>${dress(b,i)}<em>Estimate: ${esc(est(kind(b)))}</em></div><div class="pr"><span>${price(kind(b))}</span><button data-i="${i}" aria-label="Remove ${esc(b.t)}">Remove</button></div></li>`).join(''):'<li class="none"><b>Nothing in here yet.</b><p>The walls are full of ideas.</p><button class="btn full" data-open="shop">Open the shop</button></li>';
+  $('#btot').innerHTML=(total(basket)?`<b>${total(basket)}</b>`:'')+`<span>${!pays?'Nothing to pay now. We write to you first.':pays===m?'You pay after this, safely on Whop.':'Some of it you pay after this on Whop. For the rest we write to you.'}</span>`;
+  $('#know').innerHTML=`<p><b>Estimates.</b> ${esc(SET.note)}</p><p><b>Changes.</b> ${SET.changes===1?'1 round is':SET.changes+' rounds are'} included.</p><p><b>Refunds.</b> ${esc(SET.refund)}</p><p><b>Your details.</b> We use your name, email, links and files only to make your order.</p>`;phCount()}
+$('#items').onclick=e=>{const b=e.target.closest('[data-i]');if(b){const[x]=basket.splice(+b.dataset.i,1);if(x?.id)lose(x.id);store.set('basket',basket);badge();drawBasket()}};badge();
+// something that came here without words, from the cinema for example, asks for them right here
+$('#items').oninput=e=>{const t=e.target;if(t.dataset.q===undefined)return;const b=basket[+t.dataset.q];b.q=t.value;b.ask=1;store.set('basket',basket);t.classList.remove('miss');t.nextElementSibling.textContent=''};
+const wordless=()=>{const t=$$('#items [data-q]').find(t=>!t.value.trim());if(!t)return false;t.classList.remove('miss');void t.offsetWidth;t.classList.add('miss');t.nextElementSibling.textContent='Write us a few words about this one.';t.focus();return true};
+$('#ofile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';$('#ops').textContent='Packing them';const l=await gather(fs,18);if(l.length)await keepFiles('order',l);phCount()};
+const listText=()=>basket.map((b,i)=>`${i+1}. ${b.t}: ${b.d}${b.q?`\n   Their idea: ${b.q}`:''}${(b.ln||[]).map(l=>`\n   Link: ${l}`).join('')}\n   (${[price(kind(b)),'estimate '+est(kind(b))].filter(Boolean).join(', ')})`).join('\n')+(total(basket)?`\nTogether: ${total(basket)}`:'');
+// one message to Netlify can hold 8 MB, so photos are packed to fit
+async function pack(l){const load=b=>new Promise(r=>{const i=new Image();i.onload=()=>{URL.revokeObjectURL(i.src);r(i)};i.onerror=()=>r(null);i.src=URL.createObjectURL(b)});for(const[s,q]of[[0,0],[1600,.84],[1300,.8],[1000,.74],[800,.68]]){if(s)l=(await Promise.all(l.map(async b=>{const i=await load(b);return i?shrink(i,s,q):null}))).filter(Boolean);if(l.reduce((a,b)=>a+b.size,0)<6.6e6)return l}return l}
+const ticketNo=()=>{const d=new Date(),a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(4));return`MQ-${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${[...r].map(v=>a[v%a.length]).join('')}`};
+// the whole request goes to Backstage in small pieces, so videos fit too
+async function deliver(no,l,say){const P=4.2e6,J=async(way,b,raw)=>{for(let i=0;;i++){let r;try{r=await fetch('/api/ask/'+way,{method:'POST',headers:raw?{'content-type':'application/octet-stream'}:{'content-type':'application/json'},body:raw?b:JSON.stringify(b)});if(r.ok)return await r.json()}catch{}if(i>2||(r&&r.status<500&&r.status!==429))throw Error('stop');await new Promise(q=>setTimeout(q,1200*(i+1)))}};
+  try{const{id,sig}=await J('start',{}),files=[],all=l.reduce((a,b)=>a+b.size,0);let done=0;for(const[n,b]of l.slice(0,60).entries()){const k=Math.max(1,Math.ceil(b.size/P));for(let i=0;i<k;i++){if(all>2e6)say(`Sending ${Math.round(done/all*100)}%`);await J(`file?id=${id}&sig=${sig}&n=${n}&i=${i}`,b.slice(i*P,(i+1)*P),true);done+=Math.min(P,b.size-i*P)}files.push({type:b.type.split(';')[0],k,size:b.size})}
+    let c=0;const it=[];for(const b of basket){const m=b.id?(await kept(b.id)).length:0;it.push({t:b.t,d:b.d,q:b.q||'',ln:b.ln||[],p:price(kind(b)),f:Array.from({length:m},(_,i)=>c+i)});c+=m}
+    await J('done',{id,sig,no,name:$('#oname').value,email:$('#omail').value,note:$('#omsg').value,total:total(basket),it,files});return true}catch{return false}}
+$('#order').onsubmit=async e=>{e.preventDefault();const f=e.target,box=$('#omsgbox'),btn=$('#osend');if(btn.disabled||wordless())return;const no=ticketNo();$('#obasket').value=listText();$('#otick').value=no;$('#osub').value=`New MARQUE order ${no}`;btn.disabled=true;btn.textContent='Packing your order';
+  const all=await allPhotos(),ph=await pack(all.slice(0,18)),form=w=>{const d=new FormData(f);for(let i=1;i<19;i++)d.delete('photo'+i);if(w)ph.forEach((b,i)=>d.append('photo'+(i+1),b,`${no}-${i+1}.jpg`));return d};
+  const demo=/claude/.test(location.hostname),send=async w=>{try{return(await fetch('/',{method:'POST',body:form(w)})).ok}catch{return false}};btn.textContent='Sending';let ok=false,got=ph.length;
+  const every=await allFiles();let safe=false;if(!demo){safe=await deliver(no,every,p=>btn.textContent=p);const v=every.filter(isV).length;$('#obasket').value+=safe?`\n\nEverything is in Backstage, under Requests${every.length?`: ${count_(every)}`:''}.`:v?`\n\nThe ${v===1?'video':'videos'} did not arrive. Please ask for ${v===1?'it':'them'} by email.`:'';btn.textContent='Sending';ok=await send(true);if(!ok&&ph.length){got=0;ok=await send(false)}ok=ok||safe;if(safe)got=every.length}btn.disabled=false;btn.textContent='Send my order';
+  if(ok||demo){const t={no,n:$('#oname').value.trim(),e:$('#omail').value.trim(),ph:got,demo,it:basket.map(b=>({t:b.t,k:kind(b)}))};store.set('last',t);if(!demo){for(const b of basket)if(b.id)lose(b.id);lose('order');basket=[];store.set('basket',basket);badge();f.reset()}thanks(t);return}
+  box.hidden=false;box.innerHTML='<p>The message did not go through. Copy your order and send it to us on Instagram.</p>';const t=`Hi MARQUE! I am ${$('#oname').value} (${$('#omail').value}). Order ${no}.\n${listText()}\n${$('#omsg').value}`,b=document.createElement('button'),a=document.createElement('a');b.className='btn full';b.type='button';b.textContent='Copy my order';b.onclick=()=>navigator.clipboard?.writeText(t).then(()=>toast('Copied.'),()=>toast('Copying is blocked here.'));a.className='btn';a.href='https://ig.me/m/by_marque_';a.target='_blank';a.rel='noopener';a.textContent='Open Instagram';const w=document.createElement('div');w.className='row';w.append(b,a);box.append(w);box.scrollIntoView({block:'nearest'})};
+
+/* ---------- thank you: right there in the basket, with the payment when there is one ---------- */
+const link=k=>{const u=SET.whop[k]||'';return/^https:\/\//.test(u)?u:''};
+function thanks(t,paid){const b=$('#bthx'),n=t.n?', '+esc(t.n):'',pay=t.it.filter(x=>link(x.k)).length;$('#bnow').hidden=true;b.hidden=false;
+  b.innerHTML=`<div class="seal"></div><h2>${paid?'Welcome back':'Thank you'}${n}.</h2><p class="big">${t.demo?'This is a preview, so nothing was sent. On the live site the order goes to our email.':paid?'Whop emails you the receipt. As soon as we see your payment, we begin.':`Your order is with us. We write to ${esc(t.e||'you')} soon${t.ph?'':', and you can answer with your photos'}.`}</p>`+(t.it.length&&!(paid&&t.it.length<2)?`<ul>${t.it.map(x=>`<li><div><b>${esc(x.t)}</b><span>Estimate: ${esc(est(x.k))}</span></div>${link(x.k)?`<a class="btn full" href="${esc(link(x.k))}" target="_blank" rel="noopener">Pay ${price(x.k)}</a>`:''}</li>`).join('')}</ul>`:'')+(pay&&!paid?'<p class="big" style="font-size:14px;margin-top:14px">Please pay with the same email, so we know it is you.</p>':'')+`<div class="foot"><button class="btn cl">Keep looking</button>${t.no?`<span>Your order: ${esc(t.no)}</span>`:''}</div>`;$('.silk').scrollTop=0;b.focus()}
+if(/^#(thank-you|cloakroom)$/.test(location.hash))setTimeout(()=>{openD('basket');thanks(store.get('last')||{it:[]},true)},400);
+
+/* ---------- cinema ---------- */
+let showing=0,queue=[0],seatId='',now=0,playI=0;const vid=document.createElement('video');vid.playsInline=true;const fcv=mk(1280,720),fcx=fcv.getContext('2d');
+const hangBill=()=>$('#bill').innerHTML=FILMS.map((f,i)=>`<button data-i="${i}" aria-label="${esc(f.t)}"><img src="${f.src}" alt=""></button>`).join('');hangBill();
+// a reel that was added backstage arrives in pieces and is put together here
+const reel=f=>f.url||(f.url=Promise.all(Array.from({length:f.parts},(_,i)=>fetch(`/media/${f.id}/v${i}`).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}))).then(p=>URL.createObjectURL(new Blob(p,{type:f.type}))).catch(e=>{f.url=null;throw e}));
+const thread=i=>{const f=FILMS[queue[i]];if(f?.parts)reel(f).catch(()=>{})};
+function toggleFilm(i){const n=queue.indexOf(i);n>=0?queue.splice(n,1):queue.push(i);FILMS.forEach((_,k)=>HOUSE.numberFilm?.(k,queue.indexOf(k)+1));booth()}
+function booth(){$$('#bill button').forEach((b,i)=>{const n=queue.indexOf(i);b.setAttribute('aria-pressed',n>=0);$('i',b)?.remove();if(n>=0)b.insertAdjacentHTML('beforeend',`<i>${n+1}</i>`)});$('#tf').textContent=queue.map(i=>FILMS[i].t).join(', ')||'Pick a film';$('#tg').textContent='For '+($('#guest').value.trim()||'our guest');$('#ts').textContent=seatId||'C5';const t=$('#tear');t.disabled=!queue.length;t.textContent=queue.length?'Tear my ticket':'Pick a film first';$('#ticket').classList.remove('torn')}
+$('#bill').onclick=e=>{const b=e.target.closest('button');if(b)toggleFilm(+b.dataset.i)};$('#guest').oninput=booth;
+$('#tear').onclick=()=>{thread(0);$('#ticket').classList.add('torn');$('#tear').disabled=true;seatId=seatId||'C5';setTimeout(()=>{closeD();if(!HOUSE.ready)return;setBar('Quiet please','Finding seat '+seatId+'.');HOUSE.sit(seatId,()=>startFilm(0))},calm?0:850)};
+function startFilm(i){if(i>=queue.length)return endFilm();playI=i;const f=FILMS[queue[i]];HOUSE.play=1;now=performance.now()+(i?300:1300);vid.pause();const no=++showing,here=()=>HOUSE.play&&no===showing;
+  if(f.video||f.parts){vid.removeAttribute('src');vid.load();HOUSE.screen(null);(f.parts?reel(f):Promise.resolve(f.video)).then(u=>{if(!here())return;vid.src=u;vid.play().catch(()=>{if(!here())return;vid.muted=true;vid.play().catch(()=>{});filmBar([['Sound on',()=>{vid.muted=false;filmBar()}]])});thread(i+1)}).catch(()=>{if(here()){toast('This reel did not load.');startFilm(i+1)}})}
+  const filmBar=(x=[])=>setBar(f.t,queue.length>1?`Film ${i+1} of ${queue.length}`:f.l,[[i+1<queue.length?'Next film':'End the film',()=>startFilm(i+1)],['I want one like this',()=>{const t=f.t;stopFilm();reelBar(false,t)}],...x]);filmBar()}
+vid.onended=()=>startFilm(playI+1);vid.onerror=()=>{if(HOUSE.play&&vid.getAttribute('src')){toast('This reel cannot play in this browser.');startFilm(playI+1)}};
+function stopFilm(){HOUSE.play=0;vid.pause();HOUSE.sl=[0,0,0]}
+function endFilm(){const t=FILMS[queue[queue.length-1]]?.t;stopFilm();reelBar(false,t)}
+function reelBar(shop,like){const add=s=>put({k:'reel'+s,t:`A ${s} second reel`,d:like?`In the mood of ${like}`:'With motion and 3D',im:like?(FILMS.find(a=>a.t===like)||ART.find(a=>a.t===like)||{src:'art/velvet.jpg'}).src:'art/velvet.jpg'});closeD();if(shop&&!entered){add(10);return}setBar('Your turn on the big screen',like?`A reel in the mood of ${like}. How long?`:'A reel for your product. How long?',[['5 seconds',()=>add(5)],['10 seconds',()=>add(10)],['15 seconds',()=>add(15)]])}
+
+/* ---------- make it yours: a warm word and a place for their idea, on every page of the shop ---------- */
+const blank=()=>({x:'',l:[''],f:[]}),MINE={posts:blank(),reel:blank(),site:blank()},VMAX=80e6;
+const links_=m=>m.l.map(l=>`<input type="text" inputmode="url" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="A link, if you like" placeholder="Your Instagram or website" value="${esc(l)}">`).join('');
+const files_=m=>m.f.map((f,i)=>`<button type="button" data-f="${i}" aria-label="Take off this ${f.v?'video':'photo'}" ${f.v?'':`style="background-image:url(${f.u})"`}>${f.v?`<video src="${f.u}#t=0.1" muted playsinline preload="metadata"></video>`:''}</button>`).join('');
+const mine=(p,like)=>{const m=MINE[p];return`<div class="mine" data-m="${p}"><h3>${like?`You like ${esc(like)}?`:'Your own idea?'} <em>Make it yours.</em></h3><p class="mw">${esc(SET.text[p].m)}</p><textarea maxlength="800" rows="2" aria-label="Your idea" placeholder="Tell us your idea in a few words">${esc(m.x)}</textarea><p class="need" role="alert"></p><div class="opt_"><div class="lk">${links_(m)}</div><div class="more"><button type="button" data-lk ${m.l.length>2?'hidden':''}>Add another link</button><label>Add photos or videos<input type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple></label></div><div class="got_">${files_(m)}</div></div></div>`};
+// the same idea can stand on a page and in a window: always work with the one people see
+const mineEl=p=>$$(`.mine[data-m="${p}"]`).filter(e=>e.offsetParent).at(-1);
+const mineOf=e=>{const el=e.target.closest?.('.mine[data-m]');return el&&[el,MINE[el.dataset.m]]};
+document.addEventListener('input',e=>{const q=mineOf(e);if(!q)return;const[el,m]=q;if(e.target.matches('textarea')){m.x=e.target.value;el.classList.remove('miss');$('.need',el).textContent=''}else if(e.target.closest('.lk'))m.l=$$('.lk input',el).map(i=>i.value)});
+document.addEventListener('click',e=>{const q=mineOf(e);if(!q)return;const[el,m]=q,b=e.target.closest('button');if(!b)return;if('lk'in b.dataset){if(m.l.length<3)m.l.push('');$('.lk',el).innerHTML=links_(m);b.hidden=m.l.length>2;$('.lk input:last-child',el).focus()}else if(b.dataset.f){const[f]=m.f.splice(+b.dataset.f,1);URL.revokeObjectURL(f.u);$('.got_',el).innerHTML=files_(m)}});
+// photos are made smaller, videos stay as they are
+const isV=b=>/^video\//.test(b.type);
+async function gather(fs,n){const o=[];for(const f of fs){if(o.length>=n){toast('That is all we can take here. Send us the rest by email.');break}if(isV(f)){if(f.size>VMAX)toast('This video is too big. Up to 80 MB each.');else o.push(f)}else{const i=await read(f);if(i){const b=await shrink(i,2000,.88);if(b)o.push(b)}}}return o}
+document.addEventListener('change',async e=>{const q=mineOf(e);if(!q||e.target.type!=='file')return;const[el,m]=q,l=[...e.target.files];e.target.value='';for(const b of await gather(l,12-m.f.length)){if(isV(b)&&m.f.filter(f=>f.v).length>2){toast('Three videos are the most we can take here.');continue}m.f.push({b,u:URL.createObjectURL(b),v:isV(b)})}const n=$('.got_',mineEl(el.dataset.m)||el);if(n)n.innerHTML=files_(m)});
+// only the words are a must
+const wish=async(p,id)=>{const m=MINE[p],x=m.x.trim().replace(/[ \t]+/g,' '),el=mineEl(p);if(!x){if(el){el.classList.remove('miss');void el.offsetWidth;el.classList.add('miss');$('.need',el).textContent='Write us a few words first. The rest is up to you.';$('textarea',el).focus()}return null}
+  const f=m.f.map(f=>f.b),l=m.l.map(v=>v.trim()).filter(Boolean);m.f.forEach(f=>URL.revokeObjectURL(f.u));MINE[p]=blank();return{q:x,ln:l,files:f}};
+
+/* ---------- websites ---------- */
+let si=0,mx=.5,my=.5,vx=.5,vy=.5;const vcx=$('#vc').getContext('2d');
+// website videos run on replay on the walls: a small silent loop on the wall, the full video when you step inside
+const sv=$('#sv');let tvNo=0;function tvOff(){tvNo++;sv.pause()}
+const fresh=(f,small)=>{const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.preload='auto';return v};
+const loopURL=f=>f.lurl||(f.lurl=(f.loop&&v_can(f.loop)?fetch(`/media/${f.id}/loop`).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(b=>URL.createObjectURL(new Blob([b],{type:f.loop}))):Promise.reject()).catch(()=>reel(f)).catch(e=>{f.lurl=null;throw e}));
+const v_can=t=>!!document.createElement('video').canPlayType(t);
+const walls=()=>{if(calm||!HOUSE.ready)return;for(let s=0;s<6;s++){const f=SITES[HOUSE.at('t',s)];if(f?.parts&&!f.tv){f.tv=fresh();loopURL(f).then(u=>{f.tv.src=u;f.tv.load()}).catch(()=>{f.tv=null})}}};
+async function tvOn(i){tvOff();const no=tvNo,s=SITES[i];if(!s.parts)return;try{const u=await reel(s);if(no!==tvNo)return;if(sv.dataset.id!==s.id){sv.dataset.id=s.id;sv.poster=s.im.src;sv.src=u}sv.muted=true;if(!calm)await sv.play()}catch{}}
+const siteItem=(x,at)=>{const own=x.page==='file';const im=new Image(),st=new Image();im.src=at(x,'wall.jpg');if(x.parts)st.src=at(x,'strip.jpg');return{id:x.id,parts:x.parts,type:x.type,loop:x.loop,n:x.t,l:x.l||(x.page?'Open it and look around.':'Open it and watch it move.'),im,own,nf:x.nf,still:!x.parts,live:own?`/media/${x.id}/w/${x.main}`:x.page==='link'?x.u:'',d(c,t){c.fillStyle='#0c0607';c.fillRect(0,0,1600,1000);
+  if(st.naturalWidth){const u=calm?0:t/2.8,n=Math.floor(u)%6,f=clamp((u%1-.72)/.28),w=st.naturalWidth/2,h=st.naturalHeight/3,p=(q,al)=>{c.globalAlpha=al;c.drawImage(st,(q%2)*w,Math.floor(q/2)*h,w,h,0,0,1600,1000)};p(n,1);if(f)p((n+1)%6,f);c.globalAlpha=1}else if(im.naturalWidth)c.drawImage(im,0,0,1600,1000)}}};
+// a website opens as itself when we have its page or its link, as a video when we have that, or as a drawing
+const bars=()=>{$('#vadd').textContent=innerWidth<901&&!$('.vi').classList.contains('open')?'Make it yours':'Add to my basket';requestAnimationFrame(()=>D('view').style.setProperty('--vh',$('.vi').offsetHeight+'px'))};new ResizeObserver(()=>{if(D('view').open)bars()}).observe($('.vi'));
+const sf=$('#sf');function openSite(i){si=i;const s=SITES[i],live=!!s.live&&!s.nf,v=!live&&!!s.parts;$('#vn').textContent=s.n;$('#vc').hidden=live||v;sv.hidden=!v;sf.hidden=!live;const o=$('#vout');o.hidden=!s.nf;if(s.nf)o.href=s.live;
+  const u=live?s.live:'';if(sf.dataset.u!==u){sf.dataset.u=u;if(u){sf.setAttribute('sandbox','allow-scripts allow-popups allow-forms allow-pointer-lock'+(s.own?'':' allow-same-origin'));sf.src=u}else sf.removeAttribute('src')}
+  const p=price('website');$('#vwhen').innerHTML=`${p?`<b>${p}</b>`:''}<span><em>Estimate: ${esc(est('website'))}</em><small>${SET.changes===1?'1 round':SET.changes+' rounds'} of changes included.</small></span>`;$('#vnote').textContent=SET.text.site.g;$('#vnext').hidden=SITES.length<2;$('#vmine').innerHTML=mine('site',s.n);
+  if(!D('view').open){$$('dialog[open]').forEach(d=>d.id!=='shop'&&d.close());D('view').showModal()}D('view').classList.add('info');$('.vi').classList.remove('open');bars();if(v)tvOn(i);else tvOff()}
+D('view').addEventListener('close',()=>{tvOff();sf.dataset.u='';sf.removeAttribute('src');sf.hidden=true;if($('#shop').open)SHOP.back()});
+$('#vnext').onclick=()=>{let i=si;do i=(i+1)%SITES.length;while(SITES[i].out&&i!==si);openSite(i)};
+const cut=(c,w,h)=>{const s=mk(148,184),k=Math.max(148/w,184/h);s.getContext('2d').drawImage(c,(148-w*k)/2,(184-h*k)/2,w*k,h*k);return s.toDataURL('image/jpeg',.82)};
+D('view').addEventListener('pointermove',e=>{const r=$('#vc').getBoundingClientRect(),k=Math.min(r.width/1600,r.height/1000);mx=clamp((e.clientX-r.left-(r.width-1600*k)/2)/(1600*k));my=clamp((e.clientY-r.top-(r.height-1000*k)/2)/(1000*k))});
+$('#vadd').onclick=async()=>{const s=SITES[si],pic_=s.parts||s.still||s.live;if(innerWidth<901&&!$('.vi').classList.contains('open')){$('.vi').classList.add('open');bars();$('.vi textarea').focus();return}const w=await wish('site');if(!w)return;const id=uid();if(w.files.length)await keepFiles(id,w.files);put({k:'website',id,q:w.q,ln:w.ln,t:'Website design',d:`Like ${s.n}. One index.html file, no backend`,im:pic_?(s.im?.naturalWidth?cut(s.im,s.im.naturalWidth,s.im.naturalHeight):'art/velvet.jpg'):cut($('#vc'),1600,1000)})};
+
+/* ---------- clock ---------- */
+pic.src='art/sample.jpg';let lt=0,ft=0;HOUSE.paused=()=>!!$('dialog[open]');
+(function loop(t){const dt=Math.min(.05,(t-lt)/1000||.016);lt=t;requestAnimationFrame(loop);const d=$$('dialog[open]').at(-1);
+  if(HOUSE.ready&&!document.hidden&&(!d||d.id==='basket'||d.id==='menu'))HOUSE.frame(dt,t/1000);
+  if(HOUSE.play&&t-ft>33){ft=t;const f=FILMS[queue[playI]];if(f.video||f.parts){if(vid.readyState>1)HOUSE.screen(vid,vid.videoWidth,vid.videoHeight)}else{const s=(t-now)/1000;if(s>21.6)startFilm(playI+1);else{trailer(fcx,f,Math.max(0,s));HOUSE.screen(fcv,1280,720)}}}
+  if(d?.id==='view'&&!$('#vc').hidden){vx+=(mx-vx)*.1;vy+=(my-vy)*.1;vcx.setTransform(1,0,0,1,0,0);vcx.globalAlpha=1;SITES[si].d(vcx,calm?1:t/1000,vx,vy)}
+  if(bt&&d?.id==='studio'){const s=(performance.now()-bt)/1100;bx.setTransform(1,0,0,1,0,0);bx.globalAlpha=1;bx.drawImage(bn_,0,0);if(s<1)breakGlass(bx,1,bo,bcut,Math.max(.002,s),'#ffd5dc');else{bt=0;bx.setTransform(1,0,0,1,0,0);bx.globalAlpha=1;bx.drawImage(bn_,0,0)}}
+})(0);
+if(document.fonts)Promise.all(['100px Anton','700 50px Montserrat','500 50px "Bodoni Moda"','italic 500 50px "Bodoni Moda"','60px Limelight'].map(f=>document.fonts.load(f))).then(()=>HOUSE.signs?.()).catch(()=>{});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({n:$('#pname').value,l:$('#pline').value,g:$('#guest').value,c:count,v:vibe}));hot?.ready?.(d=>{if(!d)return;$('#pname').value=d.n||'';$('#pline').value=d.l||'';$('#guest').value=d.g||'';if([3,6,9].includes(d.c))count=d.c;if(VIBES[d.v])vibe=d.v});
+
+/* ---------- start ---------- */
+// What was added backstage hangs first, then ours. Anything hidden there stays away. Without the server, the house keeps its own pictures.
+async function arrange(){try{if(/claude/.test(location.hostname))return;const c=new AbortController(),w=setTimeout(()=>c.abort(),4000),r=await fetch('/api/house',{signal:c.signal});if(!r.ok)return;const d=await r.json();clearTimeout(w);const hide=new Set(d.hide||[]),at=(x,f)=>`/media/${x.id}/${f}`,up=new Map((d.items||[]).map(x=>['u:'+x.id,x]));
+  const set=(k,L,name,make)=>{const own=new Map(L.map(p=>[k+':'+name(p),p])),out=hung(k,[...own.keys()],d).filter(q=>!hide.has(q)).map(q=>own.get(q)||make(up.get(q)));const no=new Set(d.noshop||[]),ks=hung(k,[...own.keys()],d).filter(q=>!hide.has(q));out.forEach((o,i)=>o.out=no.has(ks[i]));if(out.length)L.splice(0,L.length,...out)};
+  set('poster',ART,p=>p.t,x=>({src:at(x,'full.jpg'),wall:at(x,'wall.jpg'),t:x.t,l:x.l,s:''}));set('film',FILMS,p=>p.t,x=>{const im=new Image();im.src=at(x,'wall.jpg');return{id:x.id,parts:x.parts,type:x.type,loop:x.loop,t:x.t,l:x.l,src:im.src,im}});set('site',SITES,p=>p.n,x=>siteItem(x,at));
+  tariff(d.shop);queue=[0];hangBill()}catch{}}
+const ld=$('#load');if(HOUSE.load){HOUSE.onload=k=>{ld.style.setProperty('--k',k);ld.lastElementChild.textContent=Math.round(k*100)+'%'};arrange().then(()=>HOUSE.load()).then(()=>{paintGlass();FILMS.forEach((_,i)=>HOUSE.numberFilm(i,queue.indexOf(i)+1));ld.classList.add('done');setTimeout(()=>HOUSE.invite().catch(e=>console.error(e)),1200);setTimeout(()=>ld.remove(),900)}).catch(e=>{console.error(e);HOUSE.flat=true;ld.remove()})}else{HOUSE.flat=true;ld.remove()}

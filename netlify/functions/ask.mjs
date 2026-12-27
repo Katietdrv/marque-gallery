@@ -1,0 +1,47 @@
+// Orders with their photos and videos. Anyone can hand one in, only Backstage can open them.
+import { getStore } from '@netlify/blobs';
+import { randomUUID } from 'node:crypto';
+import { fromHere, json, ready, stamp, stampIsRight } from '../lib/door.mjs';
+
+const ID = /^[0-9a-z]{8,11}-[0-9a-f-]{36}$/, TYPE = /^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime))$/;
+const PIECE = 4.4e6, FILES = 60, PIECES = 20, ROOM = 700, WAITING = 400; // at most about 3 GB of files at a time
+const store = () => getStore({ name: 'house', consistency: 'strong' });
+const text = (s, n) => String(s ?? '').replace(/[\u0000-\u0009\u000b-\u001f<>]/g, ' ').trim().slice(0, n);
+
+export default async req => {
+  const url = new URL(req.url), what = url.pathname.split('/')[3], s = store();
+  if (!fromHere(req)) return json({ error: 'Wrong address.' }, 403);
+  if (!ready()) return json({ error: 'setup' }, 503);
+  if (what === 'start') {
+    const [a, b] = await Promise.all([s.list({ prefix: 'askfile/' }), s.list({ prefix: 'asks/' })]);
+    if (a.blobs.length > ROOM || b.blobs.length > WAITING) return json({ error: 'full' }, 409);
+    const id = Date.now().toString(36) + '-' + randomUUID();
+    return json({ id, sig: stamp(id) });
+  }
+  // a request can only be filled by the visitor who started it, for two hours, and never changed afterwards
+  const open = async (id, sig) => ID.test(id || '') && stampIsRight(id, sig) && Date.now() - parseInt(id, 36) < 72e5 && !(await s.getMetadata('asks/' + id));
+  if (what === 'file') {
+    const q = url.searchParams, id = q.get('id'), n = Number(q.get('n')), i = Number(q.get('i'));
+    if (!(await open(id, q.get('sig'))) || !Number.isInteger(n) || !Number.isInteger(i) || n < 0 || i < 0 || n >= FILES || i >= PIECES) return json({ error: 'Not possible.' }, 400);
+    const b = await req.arrayBuffer();
+    if (!b.byteLength || b.byteLength > PIECE) return json({ error: 'This piece is too big.' }, 413);
+    await s.set(`askfile/${id}/${n}~${i}`, b);
+    return json({ ok: true });
+  }
+  if (what === 'done') {
+    let b; try { b = JSON.parse((await req.text()).slice(0, 6e4)) } catch { return json({ error: 'Not possible.' }, 400) }
+    if (!(await open(b.id, b.sig))) return json({ error: 'Not possible.' }, 400);
+    const files = (Array.isArray(b.files) ? b.files : []).slice(0, FILES).map(f => ({ type: TYPE.test(f?.type) ? f.type : 'application/octet-stream', k: Math.min(PIECES, Math.max(1, parseInt(f?.k, 10) || 1)), size: Math.max(0, Number(f?.size) || 0) }));
+    const it = (Array.isArray(b.it) ? b.it : []).slice(0, 20).map(x => ({ t: text(x?.t, 60), d: text(x?.d, 400), q: text(x?.q, 800), p: text(x?.p, 20), ln: (Array.isArray(x?.ln) ? x.ln : []).slice(0, 3).map(l => text(l, 200)), f: (Array.isArray(x?.f) ? x.f : []).filter(n => Number.isInteger(n) && n >= 0 && n < files.length).slice(0, FILES) }));
+    if (!it.length || !text(b.email, 120)) return json({ error: 'Not possible.' }, 400);
+    await s.setJSON('asks/' + b.id, { id: b.id, at: Date.now(), no: text(b.no, 20), name: text(b.name, 80), email: text(b.email, 120), note: text(b.note, 1500), total: text(b.total, 20), it, files }, { onlyIfNew: true });
+    return json({ ok: true });
+  }
+  return json({ error: 'Not found' }, 404);
+};
+
+export const config = {
+  path: ['/api/ask/start', '/api/ask/file', '/api/ask/done'],
+  method: 'POST',
+  rateLimit: { action: 'rate_limit', aggregateBy: ['ip', 'domain'], windowSize: 60, windowLimit: 120 }
+};
