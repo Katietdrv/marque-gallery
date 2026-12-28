@@ -15,7 +15,7 @@ $('#door').onsubmit=async e=>{e.preventDefault();const s=$('#dsay');s.hidden=tru
 $('#out').onclick=async()=>{await api('login',{out:true}).catch(()=>{});door()};
 
 /* ---------- the walls ---------- */
-const SPOT={poster:33,film:6,site:6};
+const SPOT={poster:33,film:6,site:6},SEQ_F=[1,4,2,5,0,3];
 // the website styles that came with the house are drawings: paint each one once
 const still=s=>{const c=mk(1600,1000),x=c.getContext('2d');try{s.d(x,2,.5,.5)}catch{}const o=mk(480,300);o.getContext('2d').drawImage(c,0,0,480,300);return o.toDataURL('image/jpeg',.8)};
 const BUILT={poster:ART.map(a=>['poster:'+a.t,{t:a.t,src:a.src}]),film:FILMS.map(a=>['film:'+a.t,{t:a.t,src:a.src}]),site:SITES.map(s=>['site:'+s.n,{t:s.n,s}])};
@@ -35,7 +35,19 @@ function draw(){
     $('#'+k).innerHTML=u.map((q,i)=>(k!=='film'&&halls>1&&i%n===0?`<p class="hallmark">Hall ${i/n+1}</p>`:'')+card(k,q,i,u.length)).join('')+(o.length?`<p class="hallmark">Taken down <span>${u.length?'Nobody sees these. ':''}Bring one back, or delete it forever.</span></p>`+o.map(q=>card(k,q,-1)).join(''):'');
     $('#n'+k).textContent=!u.length?'Everything is taken down, so the house shows its own set until you add one.':k==='film'?`${u.length} on the programme. The first ${Math.min(n,u.length)} also hang as posters in the cinema.`:`${u.length} up now. One hall has room for ${n}${halls>1?`, so there are ${halls} halls.`:`. When you add more, the next hall opens by itself.`}`;
   }
+  hangs();
 }
+// the walls of the cinema, seen from above: the frame, the place in the list. The first numbers hang where people look first
+const WALLS=[[2,1,0],[5,4,3]];let pick_=null,hold_=null;
+const pic_=q=>{const id=q.startsWith('u:')?q.slice(2):'',x=id?list.items.find(x=>x.id===id):built[q];return{t:x.t,src:id?`/media/${id}/${x.cv||'wall.jpg'}`:x.src||''}};
+function hangs(){const u=shown('film');$('#hang').hidden=!u.length;if(!u.length)return;const fr=(q,n,again)=>{const p=pic_(q);return`<button type="button" class="fr_${pick_===q&&!again?' on':''}" ${again?'disabled':`draggable="true" data-w="${E(q)}" aria-pressed="${pick_===q}"`} aria-label="${E(p.t)}, number ${n+1}"><i style="background-image:url(${p.src})"></i><b>${again?'Again':E(p.t)}</b>${again?'':`<u>${n+1}</u>`}</button>`};
+  $$('.side_').forEach((e,k)=>e.innerHTML=WALLS[k].map(s=>{const n=SEQ_F.indexOf(s);return fr(u[n%u.length],n%u.length,n>=u.length)}).join(''));$('#rest_').innerHTML=u.length>6?`<p>Not on the wall, but people can still watch them. Change one with a frame to hang it.</p>${u.slice(6).map((q,i)=>fr(q,i+6)).join('')}`:'';
+  $('#hangs').textContent=u.length<2?'When you add a second movie, you can choose here which one hangs where.':'Drag a movie onto another frame, or press one and then the other. They change places.'}
+const swap_=(a,b)=>{const u=shown('film'),o=gone('film'),i=u.indexOf(a),j=u.indexOf(b);pick_=null;if(i<0||j<0||i===j)return hangs();[u[i],u[j]]=[b,a];list.order={...list.order,film:[...u,...o]};draw();act('order',{k:'film',keys:[...u,...o]})};
+{const h=$('#hang'),at=e=>e.target.closest?.('[data-w]');h.onclick=e=>{const b=at(e);if(!b)return;const q=b.dataset.w;if(pick_&&pick_!==q)swap_(pick_,q);else{pick_=pick_?null:q;hangs();$$('[data-w]',h).find(x=>x.dataset.w===q)?.focus()}};
+  h.ondragstart=e=>{const b=at(e);if(!b)return;hold_=b.dataset.w;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',hold_);b.classList.add('held')};
+  h.ondragover=e=>{if(!hold_)return;const b=at(e);$$('.fr_.to',h).forEach(x=>x!==b&&x.classList.remove('to'));if(b&&b.dataset.w!==hold_){e.preventDefault();b.classList.add('to')}};
+  h.ondrop=e=>{const b=at(e);if(hold_&&b){e.preventDefault();const a=hold_;hold_=null;swap_(a,b.dataset.w)}};h.ondragend=()=>{hold_=null;hangs()}}
 const act=async(way,b)=>{try{list=await api(way,b);draw()}catch(e){note(e.message)}};
 // a new place: show it at once, then save it
 const place=(k,q,to)=>{const u=shown(k),o=gone(k),i=u.indexOf(q);if(i<0||to<0||to>=u.length||to===i)return;u.splice(i,1);u.splice(to,0,q);list.order={...list.order,[k]:[...u,...o]};draw();act('order',{k,keys:[...u,...o]})};
