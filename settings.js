@@ -28,6 +28,7 @@ const SET={
     reel:{t:'The reels',l:'Press any reel to watch it.',g:'Your product in motion and 3D, ready to upload.',m:'Same feeling, your product in the main role. With your logo, your colours and your story.'},
     site:{t:'The websites',l:'Drag to look around and press the one you like.',g:'You get the design: one index.html file, ready to open. Hosting, payments, logins and other backend work are not included.',m:'Same design, your identity. Your name, your photos, your colours and your words.'}
   },
+  count:'burgundy', // the countdown before every film: silver, sepia, burgundy or gold
   off:[],
   changes:1,
   refund:'No money back, because everything is made specially for you. If something is not right, we fix it together in your round of changes. Your legal rights stay the same.'

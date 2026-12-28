@@ -18,15 +18,15 @@ $('#out').onclick=async()=>{await api('login',{out:true}).catch(()=>{});door()};
 const SPOT={poster:33,film:6,site:6},SEQ_F=[1,4,2,5,0,3];
 // the website styles that came with the house are drawings: paint each one once
 const still=s=>{const c=mk(1600,1000),x=c.getContext('2d');try{s.d(x,2,.5,.5)}catch{}const o=mk(480,300);o.getContext('2d').drawImage(c,0,0,480,300);return o.toDataURL('image/jpeg',.8)};
-const BUILT={poster:ART.map(a=>['poster:'+a.t,{t:a.t,src:a.src}]),film:FILMS.map(a=>['film:'+a.t,{t:a.t,src:a.src}]),site:SITES.map(s=>['site:'+s.n,{t:s.n,s}])};
+const ONLY={sreel:'reel',spost:'picture'};const BUILT={sreel:[],spost:[],poster:ART.map(a=>['poster:'+a.t,{t:a.t,src:a.src}]),film:FILMS.map(a=>['film:'+a.t,{t:a.t,src:a.src}]),site:SITES.map(s=>['site:'+s.n,{t:s.n,s}])};
 const built=Object.fromEntries(Object.values(BUILT).flat());
 pic.onload=()=>{for(const[,x]of BUILT.site)x.src=still(x.s);if(!$('#in').hidden)draw()};pic.src='art/sample.jpg';
 const row=k=>hung(k,BUILT[k].map(x=>x[0]).filter(q=>!list.gone?.includes(q)),list),shown=k=>row(k).filter(q=>!list.hide.includes(q)),gone=k=>row(k).filter(q=>list.hide.includes(q));
 function card(k,q,n,all){
-  const id=q.startsWith('u:')?q.slice(2):'',x=id?list.items.find(x=>x.id===id):built[q],down=n<0,t=E(x.t);
+  const id=q.startsWith('u:')?q.slice(2):'',x=id?list.items.find(x=>x.id===id):built[q],down=n<0,t=ONLY[k]?`${ONLY[k]} ${n+1}`:E(x.t);
   return`<article class="card${down?' off':''}" data-q="${E(q)}" data-id="${id}"><div class="im" ${down?'':'draggable="true"'} style="background-image:url(${id?`/media/${id}/${x.cv||'wall.jpg'}`:x.src||''})">${id?'<span class="tag">Yours</span>':''}${x.page?`<span class="tag l">${x.nf?'Opens in a new tab':'People can use it'}</span>`:''}${down?'':`<span class="no">${n+1}</span>`}</div>`+
-  (id?`<input class="t" value="${t}" maxlength="40" aria-label="Title"><input class="l" value="${E(x.l)}" maxlength="90" placeholder="One short line" aria-label="One short line">`:`<p class="own">${t}</p>`)+
-  `<div class="acts">${down?'':`<button class="btn" data-by="-1" aria-label="Move ${t} earlier" ${n?'':'disabled'}>←</button><button class="btn" data-by="1" aria-label="Move ${t} later" ${n<all-1?'':'disabled'}>→</button><button class="btn" data-by="0" ${n?'':'disabled'}>First</button>`}</div><div class="acts">${id&&x.parts?'<button class="btn" data-play>Play</button>':''}${id&&k==='site'?`<button class="btn" data-live>${x.page?'Change website':'Make it usable'}</button>`:''}<button class="btn g" data-hide="${down?0:1}">${down?'Bring back':'Take down'}</button></div>${id&&k==='film'&&!down?`<div class="acts"><button class="btn g" data-cover>Title and cover</button></div>`:''}${down?'<div class="acts"><button class="btn g" data-del>Delete forever</button></div>':''}${down?'':`<label class="tick inshop"><input type="checkbox" data-shop ${list.noshop?.includes(q)?'':'checked'}>In the shop</label>`}</article>`;
+  (ONLY[k]?'':id?`<input class="t" value="${t}" maxlength="40" aria-label="Title"><input class="l" value="${E(x.l)}" maxlength="90" placeholder="One short line" aria-label="One short line">`:`<p class="own">${t}</p>`)+
+  `<div class="acts">${down?'':`<button class="btn" data-by="-1" aria-label="Move ${t} earlier" ${n?'':'disabled'}>←</button><button class="btn" data-by="1" aria-label="Move ${t} later" ${n<all-1?'':'disabled'}>→</button><button class="btn" data-by="0" ${n?'':'disabled'}>First</button>`}</div><div class="acts">${id&&x.parts?'<button class="btn" data-play>Play</button>':''}${id&&k==='site'?`<button class="btn" data-live>${x.page?'Change website':'Make it usable'}</button>`:''}${ONLY[k]?'<button class="btn g" data-del>Delete</button>':`<button class="btn g" data-hide="${down?0:1}">${down?'Bring back':'Take down'}</button>`}</div>${id&&k==='film'&&!down?`<div class="acts"><button class="btn g" data-cover>Title and cover</button></div>`:''}${down?'<div class="acts"><button class="btn g" data-del>Delete forever</button></div>':''}${down||k==='film'||ONLY[k]?'':`<label class="tick inshop"><input type="checkbox" data-shop ${list.noshop?.includes(q)?'':'checked'}>In the shop</label>`}</article>`;
 }
 function draw(){
   gate();
@@ -35,6 +35,7 @@ function draw(){
     $('#'+k).innerHTML=u.map((q,i)=>(k!=='film'&&halls>1&&i%n===0?`<p class="hallmark">Hall ${i/n+1}</p>`:'')+card(k,q,i,u.length)).join('')+(o.length?`<p class="hallmark">Taken down <span>${u.length?'Nobody sees these. ':''}Bring one back, or delete it forever.</span></p>`+o.map(q=>card(k,q,-1)).join(''):'');
     $('#n'+k).textContent=!u.length?'Everything is taken down, so the house shows its own set until you add one.':k==='film'?`${u.length} on the programme. The first ${Math.min(n,u.length)} also hang as posters in the cinema.`:`${u.length} up now. One hall has room for ${n}${halls>1?`, so there are ${halls} halls.`:`. When you add more, the next hall opens by itself.`}`;
   }
+  for(const k in ONLY){const u=row(k);$('#'+k).innerHTML=u.map((q,i)=>card(k,q,i,u.length)).join('');$('#n'+k).textContent=k==='sreel'?(u.length?`${u.length} in the store. The Reels page shows only these${u.length>14?', and the first 14 run on the ribbon':''}.`:'Nothing here yet. Until you add the first one, the Reels page keeps showing the movies of the cinema.'):u.length?`${u.length} in the store. They come first on the Posts page.`:'Nothing here yet. The Posts page shows the pictures of the art room that have the mark In the shop.'}
   hangs();
 }
 // the walls of the cinema, seen from above: the frame, the place in the list. The first numbers hang where people look first
@@ -56,7 +57,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.card button');i
   if(b.dataset.hide)return act('hide',{key:q,on:b.dataset.hide==='1'});
   if('play'in b.dataset)return play(c,b);
   if('live'in b.dataset){editing=id;$('#lurl').scrollIntoView({block:'center'});$('#lurl').focus({preventScroll:true});note(`Now paste the link or choose the file for ${c.querySelector('.t').value}.`,true);return}
-  if('del'in b.dataset){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sure? This is final';setTimeout(()=>{b.classList.remove('sure');b.textContent='Delete forever'},4000);return}b.disabled=true;id?act('delete',{id}):act('gone',{key:q})}
+  if('del'in b.dataset){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sure? This is final';setTimeout(()=>{b.classList.remove('sure');b.textContent=ONLY[k]?'Delete':'Delete forever'},4000);return}b.disabled=true;id?act('delete',{id}):act('gone',{key:q})}
   if('cover'in b.dataset)askCover(id)});
 document.addEventListener('change',e=>{const c=e.target.closest('.card');if(c&&'shop'in e.target.dataset)return act('show',{key:c.dataset.q,on:e.target.checked});if(c&&e.target.matches('input'))act('text',{id:c.dataset.id,t:$('.t',c).value,l:$('.l',c).value})});
 let held=null;const clear=()=>$$('.card.to').forEach(c=>c.classList.remove('to'));
@@ -97,16 +98,16 @@ const near=k=>$(`.drop[data-k="${k}"]`).after(jobs);
 async function add(f,k,lv,one){
   near(k);const j=job(lv?.name||f.name);let id=lv?.id;
   try{
-    const film=f.type.startsWith('video/')||/\.(mp4|mov|webm|m4v)$/i.test(f.name);if(!lv&&(k==='poster'?film||!f.type.startsWith('image/'):!film))throw Error(k==='poster'?'Only pictures go in the art room.':'Only videos go here.');
+    const film=f.type.startsWith('video/')||/\.(mp4|mov|webm|m4v)$/i.test(f.name);const pic=k==='poster'||k==='spost';if(!lv&&(pic?film||!f.type.startsWith('image/'):!film))throw Error(pic?'Only pictures go here.':'Only videos go here.');
     if(film&&f.size>MAXV)throw Error('Too big. Keep videos under 80 MB.');
     j.say('Getting ready',.03);let files,old=false;
-    if(film){old=await hevc(f);if(k==='film'){let c;await frames(f,[.25],(v,i,w,h)=>c=draw_(v,w,h,640,800,true));files=[['wall.jpg',await jpg(c,.86)]]}else{let c;const s=mk(1600,1500),x=s.getContext('2d');await frames(f,[.04,.2,.38,.56,.74,.92],(v,i,w,h)=>{const p=draw_(v,w,h,1600,1000,false);if(!i)c=p;x.imageSmoothingQuality='high';x.drawImage(p,(i%2)*800,Math.floor(i/2)*500,800,500)});files=[['wall.jpg',await jpg(c,.86)],['strip.jpg',await jpg(s,.82)]]}j.say('Making a loop',.05);const lp=lv?.filmed?f:await(k==='site'?loopOf(f,960,600,2.1e6,p=>j.say('Making a loop. Keep this window open',p)):loopOf(f,540,960,1.8e6,p=>j.say('Making a loop. Keep this window open',p)));if(lp){files.push(['loop',lp]);j.lt=lp.type.split(';')[0]}j.n=files.length;for(let i=0;i*PIECE<f.size;i++)files.push(['v'+i,f.slice(i*PIECE,(i+1)*PIECE)])}
+    if(film){old=await hevc(f);if(k==='film'){let c;await frames(f,[.25],(v,i,w,h)=>c=draw_(v,w,h,640,800,true));files=[['wall.jpg',await jpg(c,.86)]]}else if(k==='sreel'){let c;await frames(f,[.25],(v,i,w,h)=>c=draw_(v,w,h,720,1280,true));files=[['wall.jpg',await jpg(c,.86)]]}else{let c;const s=mk(1600,1500),x=s.getContext('2d');await frames(f,[.04,.2,.38,.56,.74,.92],(v,i,w,h)=>{const p=draw_(v,w,h,1600,1000,false);if(!i)c=p;x.imageSmoothingQuality='high';x.drawImage(p,(i%2)*800,Math.floor(i/2)*500,800,500)});files=[['wall.jpg',await jpg(c,.86)],['strip.jpg',await jpg(s,.82)]]}j.say('Making a loop',.05);const lp=lv?.filmed?f:await(k==='site'?loopOf(f,960,600,2.1e6,p=>j.say('Making a loop. Keep this window open',p)):loopOf(f,540,960,1.8e6,p=>j.say('Making a loop. Keep this window open',p)));if(lp){files.push(['loop',lp]);j.lt=lp.type.split(';')[0]}j.n=files.length;for(let i=0;i*PIECE<f.size;i++)files.push(['v'+i,f.slice(i*PIECE,(i+1)*PIECE)])}
     else if(lv){const m=await picture(f);files=[['wall.jpg',await jpg(draw_(m,m.naturalWidth,m.naturalHeight,1600,1000,true),.88)]];URL.revokeObjectURL(m.src)}
     else{const m=await picture(f),w=m.naturalWidth,h=m.naturalHeight,k=Math.min(1,1600/Math.max(w,h));files=[['wall.jpg',await jpg(draw_(m,w,h,640,800,true),.86)],['full.jpg',await jpg(draw_(m,w,h,Math.round(w*k),Math.round(h*k)),.88)]];URL.revokeObjectURL(m.src)}
     id=id||(await api('start',{})).id;const all=files.reduce((a,x)=>a+x[1].size,0);let done=0;
     for(const[n,b]of files){await send(`file/${id}/${n}`,b);done+=b.size;j.say(`Uploading ${Math.round(done/all*100)}%`,done/all)}
-    list=await api('add',{id,k,t:lv?.name||title(f.name),l:'',...(lv?.at||{}),parts:film?files.length-j.n:0,type:/webm/.test(f.type)?'video/webm':'video/mp4',loop:j.lt||''});draw();if(k==='film'&&one)askCover(id);
-    j.done(old?'Hanging, but this is iPhone HEVC video. Some computers cannot play it. MP4 (H.264) is safer.':'Hanging');
+    list=await api('add',{id,k,t:lv?.name||ONLY[k]?'':title(f.name),l:'',...(lv?.at||{}),parts:film?files.length-j.n:0,type:/webm/.test(f.type)?'video/webm':'video/mp4',loop:j.lt||''});draw();if(k==='film'&&one)askCover(id);
+    j.done(old?`${ONLY[k]?'In the store':'Hanging'}, but this is iPhone HEVC video. Some computers cannot play it. MP4 (H.264) is safer.`:ONLY[k]?'In the store':'Hanging');
   }catch(e){j.bad(e.message);if(id)api('delete',{id}).catch(()=>{})}
 }
 /* ---------- the cover of a reel, for the cinema wall ---------- */
