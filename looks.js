@@ -52,7 +52,7 @@ function big(c,s,x,y,w,col,al,cap){c.font=`100px ${AN}`;const z=Math.min(cap,w/c
 const small=(c,s,x,y,col,al)=>txt(c,s,x,y,`500 $ ${MO}`,29,col,al,900);
 const ST={
  Film(c,H,z=1){cov(c,0,0,1080,H,z);let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(170,8,30,.85)');g.addColorStop(.45,'rgba(90,20,30,.18)');g.addColorStop(1,'rgba(10,4,6,.82)');c.fillStyle=g;c.fillRect(0,0,1080,H);
-  small(c,'An imaginary film',60,82,'#fff');small(c,'MARQUE',60,120,'#fff');big(c,nm().toUpperCase(),540,H-160,960,'#fff','center',330);small(c,ln(),60,H-72,'#fff')},
+  small(c,'An imaginary movie',60,82,'#fff');small(c,'MARQUE',60,120,'#fff');big(c,nm().toUpperCase(),540,H-160,960,'#fff','center',330);small(c,ln(),60,H-72,'#fff')},
  Mood(c,H,z=1){c.fillStyle='#8a0f1c';c.fillRect(0,0,1080,H);const s=240,y0=110+(H-1350)/2,skip=new Set(['0,0','1,0','0,2','3,3']);
   for(let r=0;r<4;r++)for(let q=0;q<4;q++){if(skip.has(q+','+r))continue;const x=60+q*s,y=y0+r*s;c.save();c.beginPath();c.rect(x+4,y+4,s-8,s-8);c.clip();cov(c,60,y0,960,960,z);if(q>1)tint(c,'saturation','#777',x,y,s,s);c.restore()}
   txt(c,nm().toUpperCase(),60,y0+90,`700 $ ${MO}`,104,'#fbf1ea','left',460);small(c,'Not a reference.',60,y0+165,'#fbf1ea');small(c,'The original.',60,y0+202,'#fbf1ea');

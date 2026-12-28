@@ -36,7 +36,7 @@ const bar=$('#bar');function setBar(t,p,bs,quiet){bar.classList.toggle('quiet',!
 // people see where they are. In a room there are only its buttons, and in the foyer and outside nothing at all
 const ROOMBAR=[()=>setBar(),
  ()=>setBar(hallName('p','The art room'),'Our posters, on real walls. The empty gold frame at the far end is yours.',[['Make my posts',()=>openD('studio')],...hallBtn('p',1),['Walk to my frame',toFrame]],true),
- ()=>setBar('The cinema','Reels and videos on the big screen. Tickets are on the house.',[['Choose films',()=>openD('prog')]],true),
+ ()=>setBar('The cinema','Reels and videos on the big screen. Tickets are on the house.',[['Choose a movie',()=>openD('prog')]],true),
  ()=>setBar(hallName('t','The showroom'),'Website styles, all alive on the walls. Press the one you like.',[['Try the first one',()=>pickSite(HOUSE.halls.t*HOUSE.fit('t'))],...hallBtn('t',3)],true),
  ()=>setBar()];
 const goRoom=r=>{const f=()=>HOUSE.ready?HOUSE.go(r):flat(r);away();if(!entered)f();else{if(HOUSE.play)stopFilm();if(HOUSE.ready&&HOUSE.room===r&&!HOUSE.sitting()){HOUSE.go(r);ROOMBAR[r]()}else f()}};
@@ -57,7 +57,7 @@ HOUSE.onpick=h=>{if(!h)return;if(h.k==='gate'){goRoom(h.room?0:4);return}if(h.k=
   else if(h.k==='guest'){toast(h.say);if(h.shop)setTimeout(()=>openD('shop'),900)}
   else if(h.k==='site')pickSite(HOUSE.at('t',h.i),h.i);
   else if(h.k==='film'){const n=HOUSE.at('f',h.i);toggleFilm(n);const f=FILMS[n];setBar(f.t,queue.includes(n)?'It is on tonight\'s programme.':'Taken off tonight\'s programme.',[['To the ticket booth',()=>openD('prog')]])}
-  else if(h.k==='seat'){if(HOUSE.play)return;seatId=h.id;HOUSE.sit(h.id);setBar('Seat '+h.id,'Good choice. What are we watching?',[['Choose films',()=>openD('prog')],['Stand up',()=>{HOUSE.stand();ROOMBAR[2]()}]])}};
+  else if(h.k==='seat'){if(HOUSE.play)return;seatId=h.id;HOUSE.sit(h.id);setBar('Seat '+h.id,'Good choice. What are we watching?',[['Choose a movie',()=>openD('prog')],['Stand up',()=>{HOUSE.stand();ROOMBAR[2]()}]])}};
 
 /* ---------- posters ---------- */
 let pi=0;const showPoster=i=>{pi=mod(i,ART.length);const a=ART[pi],im=$('#box img');im.src=a.src;im.alt=`${a.t} poster. ${a.l}`;if(!D('box').open)openD('box')};
@@ -181,7 +181,7 @@ const hangBill=()=>$('#bill').innerHTML=FILMS.map((f,i)=>`<button data-i="${i}" 
 const reel=f=>f.url||(f.url=Promise.all(Array.from({length:f.parts},(_,i)=>fetch(`/media/${f.id}/v${i}`).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}))).then(p=>URL.createObjectURL(new Blob(p,{type:f.type}))).catch(e=>{f.url=null;throw e}));
 const thread=i=>{const f=FILMS[queue[i]];if(f?.parts)reel(f).catch(()=>{})};
 function toggleFilm(i){const n=queue.indexOf(i);n>=0?queue.splice(n,1):queue.push(i);FILMS.forEach((_,k)=>HOUSE.numberFilm?.(k,queue.indexOf(k)+1));booth()}
-function booth(){$$('#bill button').forEach((b,i)=>{const n=queue.indexOf(i);b.setAttribute('aria-pressed',n>=0);$('i',b)?.remove();if(n>=0)b.insertAdjacentHTML('beforeend',`<i>${n+1}</i>`)});$('#tf').textContent=queue.map(i=>FILMS[i].t).join(', ')||'Pick a film';$('#tg').textContent='For '+($('#guest').value.trim()||'our guest');$('#ts').textContent=seatId||'C5';$('#pickseat b').textContent=seatId||'C5';const t=$('#tear');t.disabled=!queue.length;t.textContent=queue.length?'Tear my ticket':'Pick a film first';$('#ticket').classList.remove('torn')}
+function booth(){$$('#bill button').forEach((b,i)=>{const n=queue.indexOf(i);b.setAttribute('aria-pressed',n>=0);$('i',b)?.remove();if(n>=0)b.insertAdjacentHTML('beforeend',`<i>${n+1}</i>`)});$('#tf').textContent=queue.map(i=>FILMS[i].t).join(', ')||'Choose a movie';$('#tg').textContent='For '+($('#guest').value.trim()||'our guest');$('#ts').textContent=seatId||'C5';$('#pickseat b').textContent=seatId||'C5';const t=$('#tear');t.disabled=!queue.length;t.textContent=queue.length?'Tear my ticket':'Choose a movie first';$('#ticket').classList.remove('torn')}
 /* the plan of the seats, like at a real box office */
 let want='';const sitting=()=>new Set((HOUSE.crowd||[]).filter(g=>g.r===2&&g.sit).map(g=>HOUSE.seats.reduce((a,s)=>Math.hypot(s.x-g.x,s.z-g.z)<Math.hypot(a.x-g.x,a.z-g.z)?s:a).id));
 const ROWS={A:'right in front of the screen',B:'close to the screen',C:'the best view, in the middle',D:'a little further back',E:'the last row, for the quiet ones'};
@@ -198,7 +198,7 @@ function startFilm(i){if(i>=queue.length)return endFilm();playI=i;const f=FILMS[
   // three, two, one with the sound of the projector, and then the film
   const count=begin=>{if(!here())return;lead=performance.now();try{reelS.currentTime=0;reelS.volume=.9;reelS.play().catch(()=>{})}catch{}setTimeout(()=>{if(!here())return;lead=0;begin()},3000)};now=Infinity;
   if(f.video||f.parts){vid.removeAttribute('src');vid.load();HOUSE.screen(null);Promise.all([f.parts?reel(f):f.video,i?0:drawn()]).then(([u])=>{if(!here())return;vid.src=u;count(()=>vid.play().catch(()=>{if(!here())return;vid.muted=true;vid.play().catch(()=>{});filmBar([['Sound on',()=>{vid.muted=false;filmBar()}]])}));thread(i+1)}).catch(()=>{if(here()){toast('This reel did not load.');startFilm(i+1)}})}else{HOUSE.screen(null);(i?Promise.resolve():drawn()).then(()=>count(()=>now=performance.now()-3000))}
-  const filmBar=(x=[])=>setBar(f.t,queue.length>1?`Film ${i+1} of ${queue.length}`:f.l,[[i+1<queue.length?'Next film':'End the film',()=>startFilm(i+1)],['I want one like this',()=>{const t=f.t;stopFilm();reelBar(false,t)}],...x]);filmBar()}
+  const filmBar=(x=[])=>setBar(f.t,queue.length>1?`Movie ${i+1} of ${queue.length}`:f.l,[[i+1<queue.length?'Next movie':'End the movie',()=>startFilm(i+1)],['I want one like this',()=>{const t=f.t;stopFilm();reelBar(false,t)}],...x]);filmBar()}
 vid.onended=()=>startFilm(playI+1);vid.onerror=()=>{if(HOUSE.play&&vid.getAttribute('src')){toast('This reel cannot play in this browser.');startFilm(playI+1)}};
 function stopFilm(){HOUSE.play=0;lead=0;vid.pause();reelS.pause();HOUSE.sl=[0,0,0]}
 function endFilm(){const t=FILMS[queue[queue.length-1]]?.t;stopFilm();reelBar(false,t)}
