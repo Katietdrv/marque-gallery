@@ -25,7 +25,7 @@ const SET={
   // what people read on the three pages of the shop
   text:{
     posts:{t:'The posts',l:'Press the posters you love and see how they look on your page.',g:'We design every post ourselves, one by one. You get finished files, ready to upload.',m:'We keep the mood and fill it with your product, your logo and your colours.'},
-    reel:{t:'The reels',l:'Press any reel to watch it.',g:'Your product in motion and 3D, ready to upload.',m:'Same feeling, your product in the main role. With your logo, your colours and your story.'},
+    reel:{t:'The reels',l:'Listen, open, choose the one you love.',g:'Your product in motion and 3D, ready to upload.',m:'Same feeling, your product in the main role. With your logo, your colours and your story.'},
     site:{t:'The websites',l:'Drag to look around and press the one you like.',g:'You get the design: one index.html file, ready to open. Hosting, payments, logins and other backend work are not included.',m:'Same design, your identity. Your name, your photos, your colours and your words.'}
   },
   count:'burgundy', // the countdown before every film: silver, sepia, burgundy or gold

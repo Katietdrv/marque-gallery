@@ -5,7 +5,7 @@ import { isAdmin, fromHere, json } from '../lib/door.mjs';
 import { lonely, edit } from '../lib/post.mjs';
 
 const ASK = /^[0-9a-z]{8,11}-[0-9a-f-]{36}$/;
-const ID = /^[0-9a-f-]{36}$/, FILE = /^(wall\.jpg|full\.jpg|strip\.jpg|c[0-9a-z]{6,10}\.jpg|loop|v\d{1,2})$/;
+const ID = /^[0-9a-f-]{36}$/, FILE = /^(wall\.jpg|full\.jpg|strip\.jpg|c[0-9a-z]{6,10}\.jpg|loop|s[0-9a-z]{6,10}|v\d{1,2})$/;
 const MAX_PART = 4.4e6, MAX_PARTS = 24, MAX_ITEMS = 300, KINDS = ['poster', 'film', 'site', 'sreel', 'spost']; // the last two are only for the shop
 const WFILE = /^[\w\-.()@+,~ ]{1,90}$/, MAXW = 5; // website files: pieces of at most 4.4 MB
 const MIME = { html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif', gif: 'image/gif', ico: 'image/x-icon', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mp3: 'audio/mpeg', wav: 'audio/wav', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', glb: 'model/gltf-binary', gltf: 'model/gltf+json', wasm: 'application/wasm', txt: 'text/plain; charset=utf-8', hdr: 'application/octet-stream', bin: 'application/octet-stream' };
@@ -168,7 +168,7 @@ export default async req => {
     const there = new Set((await s.list({ prefix: `file/${id}/` })).blobs.map(x => x.key.split('/').pop()));
     if (need.some(n => !there.has(n))) return json({ error: 'The upload was not complete. Please try again.' }, 400);
     const item = { id, k: b.k, t: /^s(reel|post)$/.test(b.k) ? '' : text(b.t, 40) || 'Untitled', l: text(b.l, 90), at: Date.now(), ...l };
-    if (parts) { item.parts = parts; item.type = b.type === 'video/webm' ? 'video/webm' : 'video/mp4'; if (there.has('loop') && ['video/mp4', 'video/webm'].includes(b.loop)) item.loop = b.loop }
+    if (parts) { item.parts = parts; item.type = b.type === 'video/webm' ? 'video/webm' : 'video/mp4'; if (there.has('loop') && ['video/mp4', 'video/webm'].includes(b.loop)) { item.loop = b.loop; if (b.q) item.lp = 'loop' } }
     const r = await change(s, l => { if (l.items.length >= MAX_ITEMS) return { error: 'The house is full. Delete something first.' }; if (!l.items.some(x => x.id === id)) l.items.unshift(item) });
     return json(r.error ? r : r.list, r.error ? 409 : 200);
   }
@@ -182,6 +182,15 @@ export default async req => {
     if (!ID.test(id) || !/^c[0-9a-z]{6,10}\.jpg$/.test(f) || !(await s.getMetadata(`file/${id}/${f}`))) return json({ error: 'The picture did not arrive. Please try again.' }, 400);
     let old = '';
     const r = await change(s, l => { const x = l.items.find(x => x.id === id && x.k === 'film'); if (!x) return { error: 'It is gone already.' }; old = x.cv || ''; x.cv = f });
+    if (!r.error && old && old !== f) await s.delete(`file/${id}/${old}`);
+    return json(r.error ? r : r.list, r.error ? 404 : 200);
+  }
+  // a smoother small loop for a video that is already here
+  if (what === 'loop') {
+    const f = String(b.f || '');
+    if (!ID.test(id) || !/^s[0-9a-z]{6,10}$/.test(f) || !(await s.getMetadata(`file/${id}/${f}`))) return json({ error: 'The loop did not arrive.' }, 400);
+    let old = '';
+    const r = await change(s, l => { const x = l.items.find(x => x.id === id && x.parts); if (!x) return { error: 'It is gone already.' }; old = x.lp || (x.loop ? 'loop' : ''); x.lp = f; x.loop = 'video/mp4' });
     if (!r.error && old && old !== f) await s.delete(`file/${id}/${old}`);
     return json(r.error ? r : r.list, r.error ? 404 : 200);
   }
@@ -264,4 +273,4 @@ export default async req => {
   return json({ error: 'Not found' }, 404);
 };
 
-export const config = { path: ['/api/house', '/api/backstage', '/api/start', '/api/add', '/api/text', '/api/order', '/api/hide', '/api/shop', '/api/show', '/api/look', '/api/page', '/api/delete', '/api/asked', '/api/askdone', '/api/askplan', '/api/closed', '/api/cover', '/api/gone', '/api/askpaid', '/api/paygone', '/api/askfile/*', '/api/file/*', '/media/*'] };
+export const config = { path: ['/api/house', '/api/backstage', '/api/start', '/api/add', '/api/text', '/api/order', '/api/hide', '/api/shop', '/api/show', '/api/look', '/api/page', '/api/delete', '/api/asked', '/api/askdone', '/api/askplan', '/api/closed', '/api/cover', '/api/loop', '/api/gone', '/api/askpaid', '/api/paygone', '/api/askfile/*', '/api/file/*', '/media/*'] };

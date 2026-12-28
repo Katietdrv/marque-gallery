@@ -10,7 +10,7 @@ async function api(way,body,raw){
   return d;
 }
 const door=()=>{$('#in').hidden=true;$('#door').hidden=false;$('#pw').focus()};
-async function come(){try{list=await api('backstage');$('#door').hidden=true;$('#in').hidden=false;draw();money();asks();where()}catch{door()}}
+async function come(){try{list=await api('backstage');$('#door').hidden=true;$('#in').hidden=false;draw();money();asks();where();line=line.then(mend)}catch{door()}}
 $('#door').onsubmit=async e=>{e.preventDefault();const s=$('#dsay');s.hidden=true;try{await api('login',{password:$('#pw').value});$('#pw').value='';come()}catch(x){s.hidden=false;s.textContent=x.message==='wrong'?'That is not the password.':x.message==='setup'?'No password is set yet. In Netlify, add an environment variable called ADMIN_PASSWORD with at least 12 characters, then upload the site again.':x.message==='slow'||x.status===429?'Too many tries. Wait a minute.':'The server did not answer. Backstage only works on the real site.'}};
 $('#out').onclick=async()=>{await api('login',{out:true}).catch(()=>{});door()};
 
@@ -36,7 +36,7 @@ function draw(){
     $('#n'+k).textContent=!u.length?'Everything is taken down, so the house shows its own set until you add one.':k==='film'?`${u.length} on the programme. The first ${Math.min(n,u.length)} also hang as posters in the cinema.`:`${u.length} up now. One hall has room for ${n}${halls>1?`, so there are ${halls} halls.`:`. When you add more, the next hall opens by itself.`}`;
   }
   for(const k in ONLY){const u=row(k);$('#'+k).innerHTML=u.map((q,i)=>card(k,q,i,u.length)).join('');$('#n'+k).textContent=k==='sreel'?(u.length?`${u.length} in the store. The Reels page shows only these${u.length>14?', and the first 14 run on the ribbon':''}.`:'Nothing here yet. Until you add the first one, the Reels page keeps showing the movies of the cinema.'):u.length?`${u.length} in the store. They come first on the Posts page.`:'Nothing here yet. The Posts page shows the pictures of the art room that have the mark In the shop.'}
-  hangs();
+  hangs();menus();
 }
 // the walls of the cinema, seen from above: the frame, the place in the list. The first numbers hang where people look first
 const WALLS=[[2,1,0],[5,4,3]];let pick_=null,hold_=null;
@@ -56,7 +56,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.card button');i
   if(b.dataset.by)return place(k,q,+b.dataset.by?shown(k).indexOf(q)+ +b.dataset.by:0);
   if(b.dataset.hide)return act('hide',{key:q,on:b.dataset.hide==='1'});
   if('play'in b.dataset)return play(c,b);
-  if('live'in b.dataset){editing=id;$('#lurl').scrollIntoView({block:'center'});$('#lurl').focus({preventScroll:true});note(`Now paste the link or choose the file for ${c.querySelector('.t').value}.`,true);return}
+  if('live'in b.dataset){editing=id;show1($('#lurl'));$('#lurl').scrollIntoView({block:'center'});$('#lurl').focus({preventScroll:true});note(`Now paste the link or choose the file for ${c.querySelector('.t').value}.`,true);return}
   if('del'in b.dataset){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sure? This is final';setTimeout(()=>{b.classList.remove('sure');b.textContent=ONLY[k]?'Delete':'Delete forever'},4000);return}b.disabled=true;id?act('delete',{id}):act('gone',{key:q})}
   if('cover'in b.dataset)askCover(id)});
 document.addEventListener('change',e=>{const c=e.target.closest('.card');if(c&&'shop'in e.target.dataset)return act('show',{key:c.dataset.q,on:e.target.checked});if(c&&e.target.matches('input'))act('text',{id:c.dataset.id,t:$('.t',c).value,l:$('.l',c).value})});
@@ -71,12 +71,12 @@ async function play(c,b){const x=list.items.find(x=>x.id===c.dataset.id);b.disab
 const PAGES=[['posts','Posts',[['posts3','3 posts'],['posts6','6 posts'],['posts9','9 posts']]],['reel','Reels',[['reel5','5 seconds'],['reel10','10 seconds'],['reel15','15 seconds']]],['site','Websites',[['website','One website']]]];
 const TX=[['t','Title',30],['l','Line under the title',120],['m','Make it yours, the inviting line',400],['g','What people get',400]];
 function money(){const s=list.shop||{};$('#cur').value=s.cur||'€';$('#chg').value=s.changes??'';$('#chg').placeholder=SET.changes;$('#ref').value=s.refund||'';$('#ref').placeholder=SET.refund;$('#est').value=s.note||'';$('#est').placeholder=SET.note;
-  $('#tariff').innerHTML=PAGES.map(([p,n,K])=>`<div class="shopp" data-p="${p}"><h3>${n}<label class="tick"><input type="checkbox" name="on" ${s.off?.includes(p)?'':'checked'}>Show this page in the shop</label></h3><div class="txt">${TX.map(([k,l,m])=>`<label class="${m>200?'w':''}">${l}<input name="${k}" maxlength="${m}" placeholder="${E(SET.text[p][k])}" value="${E(s.tx?.[p]?.[k])}"></label>`).join('')}</div><div class="tariff">${K.map(([k,n])=>`<div data-k="${k}"><b>${n}</b><label>Price<input name="p" inputmode="decimal" maxlength="9" value="${E(s.p?.[k])}"></label><label>Estimate<input name="d" maxlength="40" placeholder="${SET.ready[k]}" value="${E(s.d?.[k])}"></label><label>Whop payment link<input name="w" inputmode="url" maxlength="300" placeholder="https://whop.com/checkout/..." value="${E(s.w?.[k])}"></label></div>`).join('')}</div></div>`).join('')}
+  $('#tariff').innerHTML=PAGES.map(([p,n,K])=>`<details class="sub shopp_" id="m_p${p}"><summary><span><b>${n}</b><small>${E(K.map(([k,n])=>`${n} ${list.shop?.p?.[k]?(list.shop.cur||'€')+list.shop.p[k]:'no price'}`).join(', '))}</small></span><i class="tg" aria-hidden="true"></i></summary><div class="in2"><div class="shopp" data-p="${p}"><label class="tick"><input type="checkbox" name="on" ${s.off?.includes(p)?'':'checked'}>Show this page in the shop</label><div class="txt">${TX.map(([k,l,m])=>`<label class="${m>200?'w':''}">${l}<input name="${k}" maxlength="${m}" placeholder="${E(SET.text[p][k])}" value="${E(s.tx?.[p]?.[k])}"></label>`).join('')}</div><div class="tariff">${K.map(([k,n])=>`<div data-k="${k}"><b>${n}</b><label>Price<input name="p" inputmode="decimal" maxlength="9" value="${E(s.p?.[k])}"></label><label>Estimate<input name="d" maxlength="40" placeholder="${SET.ready[k]}" value="${E(s.d?.[k])}"></label><label>Whop payment link<input name="w" inputmode="url" maxlength="300" placeholder="https://whop.com/checkout/..." value="${E(s.w?.[k])}"></label></div>`).join('')}</div></div></div></details>`).join('');wire()}
 $('#shopf').onsubmit=async e=>{e.preventDefault();const o={cur:$('#cur').value,changes:$('#chg').value,refund:$('#ref').value,note:$('#est').value,p:{},d:{},w:{},tx:{},off:[]};$$('#tariff [data-k]').forEach(r=>['p','d','w'].forEach(n=>o[n][r.dataset.k]=$(`[name=${n}]`,r).value.trim()));$$('.shopp').forEach(r=>{const p=r.dataset.p;o.tx[p]=Object.fromEntries(TX.map(([k])=>[k,$(`[name=${k}]`,r).value.trim()]));if(!$('[name=on]',r).checked)o.off.push(p)});const s=$('#ssay');s.hidden=false;s.textContent='Saving';try{if(o.off.length>2)throw Error('Keep at least one page in the shop.');list=await api('shop',o);money();s.textContent='Saved. The shop shows it in about half a minute.'}catch(x){s.textContent=x.message}};
 
 /* ---------- adding ---------- */
 const jobs=$('#jobs');
-function job(n){const li=document.createElement('li');li.innerHTML='<span class="n"></span><span class="s"></span><i></i>';li.children[0].textContent=n;jobs.prepend(li);return{say(s,k){li.children[1].textContent=s;if(k!=null)li.children[2].style.setProperty('--k',k)},bad(s){li.children[1].textContent=s;li.children[1].className='s bad';li.children[2].remove();setTimeout(()=>li.remove(),20000)},done(s){li.children[1].textContent=s;setTimeout(()=>li.remove(),s==='Hanging'?5000:20000)}}}
+function job(n){if(jobs.closest('details:not([open])'))top_();const li=document.createElement('li');li.innerHTML='<span class="n"></span><span class="s"></span><i></i>';li.children[0].textContent=n;jobs.prepend(li);return{say(s,k){li.children[1].textContent=s;if(k!=null)li.children[2].style.setProperty('--k',k)},bad(s){li.children[1].textContent=s;li.children[1].className='s bad';li.children[2].remove();setTimeout(()=>li.remove(),20000)},done(s){li.children[1].textContent=s;setTimeout(()=>li.remove(),s==='Hanging'?5000:20000)}}}
 const note=(s,ok)=>ok?job('Backstage').done(s):job('Backstage').bad(s);
 const jpg=(c,q)=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(Error('This picture could not be saved.')),'image/jpeg',q));
 const draw_=(src,w,h,W,H,cover)=>{const c=mk(W,H),x=c.getContext('2d'),k=cover?Math.max(W/w,H/h):Math.min(W/w,H/h);x.fillStyle='#0c0607';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';x.drawImage(src,(W-w*k)/2,(H-h*k)/2,w*k,h*k);return c};
@@ -93,20 +93,57 @@ const loopOf=(f,W,H,rate,say)=>new Promise(done=>{const mt=mimeOf(),c=mk(W,H),x=
 const has=(b,w)=>{const a=new Uint8Array(b),c=[...w].map(x=>x.charCodeAt(0));for(let i=0;i<a.length-4;i++)if(a[i]===c[0]&&a[i+1]===c[1]&&a[i+2]===c[2]&&a[i+3]===c[3])return true;return false};
 const hevc=async f=>{for(const b of[f.slice(0,2e6),f.slice(Math.max(0,f.size-2e6))]){const a=await b.arrayBuffer();if(has(a,'hvc1')||has(a,'hev1'))return true}return false};
 const send=async(way,b)=>{for(let i=0;;i++)try{return await api(way,b,true)}catch(e){if(i>1||(e.status&&e.status<500&&e.status!==429))throw e;await new Promise(r=>setTimeout(r,900*(i+1)))}};
+/* ---------- a smooth small loop: every frame is read from the file itself, so it is even also on a slow computer or in a hidden tab ---------- */
+function openMp4(ab){const d=new DataView(ab),kids=(a,b)=>{const o=[];while(a+8<=b){let n=d.getUint32(a),h=8;if(n===1){n=Number(d.getBigUint64(a+8));h=16}else if(!n)n=b-a;if(n<h||a+n>b)break;o.push({t:String.fromCharCode(...new Uint8Array(ab,a+4,4)),a:a+h,b:a+n});a+=n}return o},one=(x,...p)=>p.reduce((x,t)=>x&&kids(x.a,x.b).find(k=>k.t===t),x);
+  const moov=kids(0,ab.byteLength).find(k=>k.t==='moov');if(!moov)return null;
+  for(const tr of kids(moov.a,moov.b).filter(k=>k.t==='trak')){const st=one(tr,'mdia','minf','stbl'),hd=one(tr,'mdia','hdlr');if(!st||!hd||d.getUint32(hd.a+8)!==0x76696465)continue;
+    const tk=one(tr,'tkhd'),m=tk.a+(d.getUint8(tk.a)?52:40);if(d.getInt32(m)!==65536||d.getInt32(m+16)!==65536)return null;
+    const mh=one(tr,'mdia','mdhd'),ts=d.getUint32(mh.a+(d.getUint8(mh.a)?20:12)),sd=one(st,'stsd'),e=kids(sd.a+8,sd.b)[0];if(!e||!/^avc[13]$/.test(e.t))return null;const w=d.getUint16(e.a+24),h=d.getUint16(e.a+26),cc=kids(e.a+78,e.b).find(k=>k.t==='avcC');if(!cc)return null;
+    const T=t=>one(st,t),sz=T('stsz'),n=d.getUint32(sz.a+8),fix=d.getUint32(sz.a+4),S=[];if(!n)return null;for(let i=0;i<n;i++)S.push({n:fix||d.getUint32(sz.a+12+i*4),k:false,c:0});
+    const tt=T('stts');for(let i=0,k=0,t=0;i<d.getUint32(tt.a+4);i++){const c=d.getUint32(tt.a+8+i*8),v=d.getUint32(tt.a+12+i*8);for(let j=0;j<c&&k<n;j++){S[k++].d=t;t+=v}}
+    const ct=T('ctts');if(ct)for(let i=0,k=0;i<d.getUint32(ct.a+4);i++){const c=d.getUint32(ct.a+8+i*8),v=d.getInt32(ct.a+12+i*8);for(let j=0;j<c&&k<n;j++)S[k++].c=v}
+    const ss=T('stss');if(ss)for(let i=0;i<d.getUint32(ss.a+4);i++)S[d.getUint32(ss.a+8+i*4)-1].k=true;else S.forEach(s=>s.k=true);
+    const co=T('stco'),c6=T('co64'),nc=d.getUint32((co||c6).a+4),at=i=>co?d.getUint32(co.a+8+i*4):Number(d.getBigUint64(c6.a+8+i*8)),sc=T('stsc'),ne=d.getUint32(sc.a+4);
+    for(let i=0,k=0;i<ne;i++){const f=d.getUint32(sc.a+8+i*12),q=d.getUint32(sc.a+12+i*12),l=i+1<ne?d.getUint32(sc.a+20+i*12):nc+1;for(let c=f;c<l;c++){let p=at(c-1);for(let j=0;j<q&&k<n;j++){S[k].p=p;p+=S[k++].n}}}
+    const desc=new Uint8Array(ab.slice(cc.a,cc.b)),t0=Math.min(...S.map(s=>s.d+s.c));return{w,h,codec:'avc1.'+[1,2,3].map(i=>desc[i].toString(16).padStart(2,'0')).join(''),desc,S:S.map(s=>({p:s.p,n:s.n,k:s.k,t:(s.d+s.c-t0)/ts}))}}
+  return null}
+// frames: {b: bytes, k: whole picture, d: how long it stands, in 1/90000 seconds}
+function makeMp4(w,h,avcC,L){const u32=v=>[v>>>24,v>>>16&255,v>>>8&255,v&255],u16=v=>[v>>8&255,v&255],Z=n=>Array(n).fill(0),box=(t,...p)=>{const n=8+p.reduce((a,x)=>a+x.length,0),o=new Uint8Array(n);o.set(u32(n));for(let i=0;i<4;i++)o[4+i]=t.charCodeAt(i);let a=8;for(const x of p){o.set(x,a);a+=x.length}return o},mat=[...u32(65536),...Z(12),...u32(65536),...Z(12),...u32(0x40000000)];
+  const dur=L.reduce((a,x)=>a+x.d,0),run=[];for(const x of L){const l=run.at(-1);l&&l[1]===x.d?l[0]++:run.push([1,x.d])}const keys=L.flatMap((x,i)=>x.k?[i+1]:[]),ft=box('ftyp',[...'isom'].map(c=>c.charCodeAt(0)),u32(512),[...'isomavc1mp41'].map(c=>c.charCodeAt(0)));
+  const moov=o=>box('moov',box('mvhd',u32(0),Z(8),u32(90000),u32(dur),u32(65536),[1,0],Z(10),mat,Z(24),u32(2)),box('trak',box('tkhd',u32(3),Z(8),u32(1),Z(4),u32(dur),Z(16),mat,u32(w<<16),u32(h<<16)),box('mdia',box('mdhd',u32(0),Z(8),u32(90000),u32(dur),[0x55,0xc4,0,0]),box('hdlr',Z(8),[118,105,100,101],Z(12),[86,0]),box('minf',box('vmhd',u32(1),Z(8)),box('dinf',box('dref',u32(0),u32(1),box('url ',u32(1)))),box('stbl',box('stsd',u32(0),u32(1),box('avc1',Z(6),[0,1],Z(16),u16(w),u16(h),u32(0x480000),u32(0x480000),Z(4),[0,1],Z(32),[0,24,255,255],box('avcC',avcC))),
+    box('stts',u32(0),u32(run.length),run.flatMap(r=>[...u32(r[0]),...u32(r[1])])),box('stss',u32(0),u32(keys.length),keys.flatMap(u32)),box('stsc',u32(0),u32(1),u32(1),u32(L.length),u32(1)),box('stsz',u32(0),u32(0),u32(L.length),L.flatMap(x=>u32(x.b.length))),box('stco',u32(0),u32(1),u32(o)))))));
+  const n=moov(0).length;return new Blob([ft,moov(ft.length+n+8),box('mdat',...L.map(x=>x.b))],{type:'video/mp4'})}
+async function smooth(f,W,H,own,say){
+  if(!window.VideoDecoder||!window.VideoEncoder)return null;let dec,enc;
+  try{const ab=await f.arrayBuffer(),v=openMp4(ab);if(!v)return null;const cf={codec:v.codec,description:v.desc,codedWidth:v.w,codedHeight:v.h};if(!(await VideoDecoder.isConfigSupported(cf)).supported)return null;
+    const k=Math.min(W/v.w,H/v.h,own?1:9),ow=own?Math.max(2,Math.round(v.w*k/2)*2):W,oh=own?Math.max(2,Math.round(v.h*k/2)*2):H,ec={codec:'avc1.42E01F',width:ow,height:oh,bitrate:2.2e6,framerate:30,avc:{format:'avc'}};if(!(await VideoEncoder.isConfigSupported(ec)).supported)return null;
+    const all=[...v.S].map(s=>s.t).sort((a,b)=>a-b),step=all.length>1?(all.at(-1)-all[0])/(all.length-1):1/30,end=all.at(-1)+step,LEN=Math.min(10,end),X=LEN>2.5?.4:0,thin=step<1/40?Math.round(1/30/step):1;
+    const c=mk(ow,oh),x=c.getContext('2d',{alpha:false}),bank=[],out=[],G=[];let bad=null,avcC=null,i=0;x.imageSmoothingQuality='high';
+    enc=new VideoEncoder({output(q,m){if(m?.decoderConfig?.description)avcC=new Uint8Array(m.decoderConfig.description.slice?m.decoderConfig.description.slice(0):m.decoderConfig.description);const b=new Uint8Array(q.byteLength);q.copyTo(b);out.push({b,k:q.type==='key'})},error(e){bad=e}});enc.configure(ec);
+    const paint=q=>{const w=v.w*k,h=v.h*k;if(!own){x.fillStyle='#0c0607';x.fillRect(0,0,ow,oh);x.drawImage(q,(ow-w)/2,(oh-h)/2,w,h)}else x.drawImage(q,0,0,ow,oh)};
+    // the end melts into the beginning, so nobody sees where it starts again
+    dec=new VideoDecoder({output(q){try{const t=q.timestamp/1e6;if(t<LEN-1e-4&&i++%thin===0){paint(q);if(t<X-1e-4){const m=mk(ow,oh);m.getContext('2d').drawImage(c,0,0);bank.push([t,m])}else{const a=X?(t-(LEN-X))/X:0;if(a>0&&bank.length){const tt=t-(LEN-X),b=bank.reduce((p,z)=>Math.abs(z[0]-tt)<Math.abs(p[0]-tt)?z:p);x.globalAlpha=Math.min(1,a);x.drawImage(b[1],0,0);x.globalAlpha=1}const g=new VideoFrame(c,{timestamp:Math.round(t*1e6)});enc.encode(g,{keyFrame:G.length%45===0});g.close();G.push(t)}say(Math.min(1,t/LEN))}}catch(e){bad=e}finally{q.close()}},error(e){bad=e}});dec.configure(cf);
+    for(const s of v.S){if(bad)throw bad;if(s.t>LEN+1.2)break;while(dec.decodeQueueSize>6||enc.encodeQueueSize>6){if(bad)throw bad;await new Promise(r=>{const m=new MessageChannel();m.port1.onmessage=r;m.port2.postMessage(0)})}dec.decode(new EncodedVideoChunk({type:s.k?'key':'delta',timestamp:Math.round(s.t*1e6),data:new Uint8Array(ab,s.p,s.n)}))}
+    await dec.flush();await enc.flush();if(bad)throw bad;if(!avcC||out.length<5||out.length!==G.length)return null;const e=X?LEN:Math.min(LEN,end);out.forEach((o,n)=>o.d=Math.max(1,Math.round((n+1<G.length?G[n+1]:e)*9e4)-Math.round(G[n]*9e4)));const b=makeMp4(ow,oh,avcC,out);return b.size<4.3e6?b:null
+  }catch(e){console.warn('smooth',e);return null}finally{for(const q of[dec,enc])if(q&&q.state!=='closed')q.close()}}
+// reels of the store that came here before: they get their smooth loop now, one after the other
+let mended=false;async function mend(){if(mended)return;mended=true;const L=list.items.filter(x=>x.k==='sreel'&&!x.lp);if(!L.length)return;top_();const j=job('Making your reels smooth');let ok=0;
+  for(const[n,x]of L.entries()){const s=(t,k)=>j.say(`Reel ${n+1} of ${L.length}. ${t}. Keep this window open`,(n+k)/L.length);try{s('Getting it',.05);const p=[];for(let i=0;i<x.parts;i++){const r=await fetch(`/media/${x.id}/v${i}`);if(!r.ok)throw Error();p.push(await r.arrayBuffer());s('Getting it',.4*(i+1)/x.parts)}const b=await smooth(new Blob(p,{type:x.type}),480,848,true,k=>s('Making it smooth',.4+.5*k));if(!b)continue;const f='s'+Date.now().toString(36);await send(`file/${x.id}/${f}`,b);const r=await api('loop',{id:x.id,f});list=r;ok++}catch{}}
+  draw();if(ok===L.length)j.done('Done. All reels are smooth now');else j.bad(`${ok} of ${L.length} are smooth now. The others stay as they were.`)}
 // the progress stands right under the place where the file went in
-const near=k=>$(`.drop[data-k="${k}"]`).after(jobs);
+const near=k=>$(`.drop[data-k="${k}"]`).after(jobs),top_=()=>$('#mm').after(jobs);
 async function add(f,k,lv,one){
   near(k);const j=job(lv?.name||f.name);let id=lv?.id;
   try{
     const film=f.type.startsWith('video/')||/\.(mp4|mov|webm|m4v)$/i.test(f.name);const pic=k==='poster'||k==='spost';if(!lv&&(pic?film||!f.type.startsWith('image/'):!film))throw Error(pic?'Only pictures go here.':'Only videos go here.');
     if(film&&f.size>MAXV)throw Error('Too big. Keep videos under 80 MB.');
     j.say('Getting ready',.03);let files,old=false;
-    if(film){old=await hevc(f);if(k==='film'){let c;await frames(f,[.25],(v,i,w,h)=>c=draw_(v,w,h,640,800,true));files=[['wall.jpg',await jpg(c,.86)]]}else if(k==='sreel'){let c;await frames(f,[.25],(v,i,w,h)=>c=draw_(v,w,h,720,1280,true));files=[['wall.jpg',await jpg(c,.86)]]}else{let c;const s=mk(1600,1500),x=s.getContext('2d');await frames(f,[.04,.2,.38,.56,.74,.92],(v,i,w,h)=>{const p=draw_(v,w,h,1600,1000,false);if(!i)c=p;x.imageSmoothingQuality='high';x.drawImage(p,(i%2)*800,Math.floor(i/2)*500,800,500)});files=[['wall.jpg',await jpg(c,.86)],['strip.jpg',await jpg(s,.82)]]}j.say('Making a loop',.05);const lp=lv?.filmed?f:await(k==='site'?loopOf(f,960,600,2.1e6,p=>j.say('Making a loop. Keep this window open',p)):loopOf(f,540,960,1.8e6,p=>j.say('Making a loop. Keep this window open',p)));if(lp){files.push(['loop',lp]);j.lt=lp.type.split(';')[0]}j.n=files.length;for(let i=0;i*PIECE<f.size;i++)files.push(['v'+i,f.slice(i*PIECE,(i+1)*PIECE)])}
+    if(film){old=await hevc(f);if(k==='film'){let c;await frames(f,[.25],(v,i,w,h)=>c=draw_(v,w,h,640,800,true));files=[['wall.jpg',await jpg(c,.86)]]}else if(k==='sreel'){let c;await frames(f,[.25],(v,i,w,h)=>c=draw_(v,w,h,720,1280,true));files=[['wall.jpg',await jpg(c,.86)]]}else{let c;const s=mk(1600,1500),x=s.getContext('2d');await frames(f,[.04,.2,.38,.56,.74,.92],(v,i,w,h)=>{const p=draw_(v,w,h,1600,1000,false);if(!i)c=p;x.imageSmoothingQuality='high';x.drawImage(p,(i%2)*800,Math.floor(i/2)*500,800,500)});files=[['wall.jpg',await jpg(c,.86)],['strip.jpg',await jpg(s,.82)]]}j.say('Making a loop',.05);const say_=p=>j.say('Making a loop. Keep this window open',p),sm=lv?.filmed?null:k==='site'?await smooth(f,960,600,false,say_):await smooth(f,480,848,true,say_);if(sm)j.q=1;const lp=sm||(lv?.filmed?f:await(k==='site'?loopOf(f,960,600,2.1e6,p=>j.say('Making a loop. Keep this window open',p)):loopOf(f,540,960,1.8e6,p=>j.say('Making a loop. Keep this window open',p))));if(lp){files.push(['loop',lp]);j.lt=lp.type.split(';')[0]}j.n=files.length;for(let i=0;i*PIECE<f.size;i++)files.push(['v'+i,f.slice(i*PIECE,(i+1)*PIECE)])}
     else if(lv){const m=await picture(f);files=[['wall.jpg',await jpg(draw_(m,m.naturalWidth,m.naturalHeight,1600,1000,true),.88)]];URL.revokeObjectURL(m.src)}
     else{const m=await picture(f),w=m.naturalWidth,h=m.naturalHeight,k=Math.min(1,1600/Math.max(w,h));files=[['wall.jpg',await jpg(draw_(m,w,h,640,800,true),.86)],['full.jpg',await jpg(draw_(m,w,h,Math.round(w*k),Math.round(h*k)),.88)]];URL.revokeObjectURL(m.src)}
     id=id||(await api('start',{})).id;const all=files.reduce((a,x)=>a+x[1].size,0);let done=0;
     for(const[n,b]of files){await send(`file/${id}/${n}`,b);done+=b.size;j.say(`Uploading ${Math.round(done/all*100)}%`,done/all)}
-    list=await api('add',{id,k,t:lv?.name||ONLY[k]?'':title(f.name),l:'',...(lv?.at||{}),parts:film?files.length-j.n:0,type:/webm/.test(f.type)?'video/webm':'video/mp4',loop:j.lt||''});draw();if(k==='film'&&one)askCover(id);
+    list=await api('add',{id,k,q:j.q||0,t:lv?.name||(ONLY[k]?'':title(f.name)),l:'',...(lv?.at||{}),parts:film?files.length-j.n:0,type:/webm/.test(f.type)?'video/webm':'video/mp4',loop:j.lt||''});draw();if(k==='film'&&one)askCover(id);
     j.done(old?`${ONLY[k]?'In the store':'Hanging'}, but this is iPhone HEVC video. Some computers cannot play it. MP4 (H.264) is safer.`:ONLY[k]?'In the store':'Hanging');
   }catch(e){j.bad(e.message);if(id)api('delete',{id}).catch(()=>{})}
 }
@@ -159,6 +196,7 @@ let PAYS=[],SEE={};async function asks(){try{const r=await api('asked');ASKS=r.a
 function drawAsks(){const open=ASKS.filter(a=>!a.done).length;$('#rn').textContent=open||'';$('#nask').textContent=ASKS.length?`${tally()}.${ASKS.length>1?' Here is the one that comes first.':''} Only you can see this.`:'Nothing yet. Every order lands here with the idea, the links and the files.';
   $('#wires').textContent=`Automatic emails: ${SEE.posts?'on':'off'}. Payments from Whop: ${SEE.whop?'connected':'not connected yet'}.`;
   $('#pays').innerHTML=PAYS.length?`<div class="ask lone"><h3>Payments without an order</h3><p class="sm">They paid, but no order has the same email. If you know which order it is, press "Mark as paid" there and then "Sorted" here.</p>${PAYS.map(p=>`<div class="it_"><h4><span>${E(p.what||'Unknown product')}</span><span>${E(p.amt)}</span></h4><p class="sm">${E(p.name)} <a href="mailto:${E(p.email)}">${E(p.email)}</a>. ${E(new Date(p.at).toLocaleString('en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}</p><div class="acts"><button class="btn" data-sorted="${E(p.id)}">Sorted</button></div></div>`).join('')}</div>`:'';
+  say1('s0',ASKS.length?tally():'Nothing yet');
   // one order stands here. From the second one on, all of them have their own page
   const l=sorted(),top=l.slice(0,1);$('#more').hidden=l.length<2;$('#more').textContent=`See all ${l.length} orders`;
   $('#asks').innerHTML=top.map(full).join('');drawAll();look_()}
@@ -225,7 +263,18 @@ $('#board').addEventListener('dragover',e=>{off();const c=colOf(e);if(c){e.preve
 $('#board').addEventListener('drop',e=>{const c=colOf(e);if(!c)return;e.preventDefault();plan(drag,{stage:c.dataset.col==='pay'?'':c.dataset.col}).catch(oops)});
 $('#board').addEventListener('dragend',()=>{drag=null;off();$$('.tk.held').forEach(c=>c.classList.remove('held'))});
 // the page has its own address, so the back button of the browser works
-function where(){const on=/^#orders\b/.test(location.hash),was=!$('#all').hidden;$('#all').hidden=!on;$('#desk').hidden=on;if($('#one').open)shutOne();if(on){drawAll();scrollTo(0,0)}else if(was)$(location.hash==='#s0'||!location.hash?'#s0':location.hash)?.scrollIntoView()}
+// the menus: every title opens and hides its own part. The page remembers what was open
+const opened=(()=>{try{return new Set(JSON.parse(sessionStorage.getItem('menus')||'[]'))}catch{return new Set()}})(),keyOf=d=>d.id||d.parentElement.id;
+const keepOpen=()=>{try{sessionStorage.setItem('menus',JSON.stringify([...opened]))}catch{}};
+const wire=()=>$$('#desk details').forEach(d=>{if(d.dataset.w)return;d.dataset.w=1;d.open=opened.has(keyOf(d));d.addEventListener('toggle',()=>{d.open?opened.add(keyOf(d)):opened.delete(keyOf(d));keepOpen()})});
+const show1=el=>{for(let d=el;d=d.parentElement?.closest('details');)d.open=true};
+// the buttons on top open one part and hide the others
+$('.jump').onclick=e=>{const a=e.target.closest('a[href^="#s"]');if(!a)return;e.preventDefault();const s=$(a.getAttribute('href')),me=$('.cat',s);$$('.cat').forEach(d=>d.open=d===me);s.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+const say1=(id,t)=>{const e=$(`#${id}>details>summary small,#${id}>summary small`);if(e)e.textContent=t},many=(n,a,b)=>`${n} ${n===1?a:b}`;
+function menus(){const n=k=>k in ONLY?row(k).length:shown(k).length;say1('s1',`${many(n('poster'),'picture','pictures')} on the walls, ${n('spost')} only for the store`);say1('m_poster',`${n('poster')} hanging. Add, move, name or take down`);say1('m_spost',`${n('spost')} in the store. They show only on the Posts page`);
+  say1('s2',`${many(n('film'),'movie','movies')} in the cinema, ${many(n('sreel'),'reel','reels')} for the store`);say1('m_film',`${n('film')} on the programme. Add, title and cover, take down`);say1('hang','Which movie hangs on which wall');say1('m_sreel',`${n('sreel')} in the store. They show only on the Reels page`);
+  say1('s3',`${many(n('site'),'website','websites')} up`);say1('m_vid','A film of a website, wide like a screen');say1('m_live','Its link, index.html or zip');say1('m_site',`${n('site')} up. Move, name or take down`);say1('s4','Prices, days, texts and payment links');say1('m_rules','For the whole shop')}
+function where(){const on=/^#orders\b/.test(location.hash),was=!$('#all').hidden;$('#all').hidden=!on;$('#desk').hidden=on;if($('#one').open)shutOne();if(on){drawAll();scrollTo(0,0)}else if(was){const q=$(/^#s\d$/.test(location.hash)?location.hash:'#s0');if($('.cat',q))$('.cat',q).open=true;q?.scrollIntoView()}}
 addEventListener('hashchange',where);
 
 /* ---------- maintenance mode ---------- */
