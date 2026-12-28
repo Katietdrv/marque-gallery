@@ -40,7 +40,7 @@ const ROOMBAR=[()=>setBar(),
  ()=>setBar(hallName('t','The showroom'),'Website styles, all alive on the walls. Press the one you like.',[['Try the first one',()=>pickSite(HOUSE.halls.t*HOUSE.fit('t'))],...hallBtn('t',3)],true),
  ()=>setBar()];
 const goRoom=r=>{const f=()=>HOUSE.ready?HOUSE.go(r):flat(r);away();if(!entered)f();else{if(HOUSE.play)stopFilm();if(HOUSE.ready&&HOUSE.room===r&&!HOUSE.sitting()){HOUSE.go(r);ROOMBAR[r]()}else f()}};
-const toFrame=()=>{HOUSE.walk(1,HOUSE.tall()?-32:-33.4,-4,-PI/2,.1);setBar('This frame is empty','Bring a photo and see your product hanging here.',[['Put mine in it',()=>openD('studio')]])};
+const toFrame=()=>{HOUSE.walk(1,HOUSE.tall()?-32:-33.4,-4,-PI/2,.1);setBar('This frame is empty','Put your project here.',[['Put mine in it',()=>{closeD();again='';D('shop').showModal();SHOP.open('posts')}]])};
 // without 3D, the same rooms open as pages
 const flat=r=>{setBar('Welcome in','Your browser cannot show the 3D house, but everything inside is open.',[['Posters',()=>showPoster(0)],['Make my posts',()=>openD('studio')],['Websites',()=>openSite(0)],['Shop',()=>openD('shop')]]);if(r===1)openD('studio');if(r===3)openSite(0);if(r===2)openD('shop')};
 HOUSE.onroom=(r,soon)=>{if(r===3)walls();else SITES.forEach(s=>s.tv?.pause());if(!entered)return;$$('.rooms [data-go]').forEach(b=>+b.dataset.go===r?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));if(!soon&&!HOUSE.play)ROOMBAR[r]()};
@@ -200,16 +200,18 @@ const cut=(c,w,h)=>{const s=mk(148,184),k=Math.max(148/w,184/h);s.getContext('2d
 D('view').addEventListener('pointermove',e=>{const r=$('#vc').getBoundingClientRect(),k=Math.min(r.width/1600,r.height/1000);mx=clamp((e.clientX-r.left-(r.width-1600*k)/2)/(1600*k));my=clamp((e.clientY-r.top-(r.height-1000*k)/2)/(1000*k))});
 $('#vadd').onclick=async()=>{const s=SITES[si],pic_=s.parts||s.still||s.live;if(innerWidth<901&&!$('.vi').classList.contains('open')){$('.vi').classList.add('open');bars();$('.vi textarea').focus();return}const w=await wish('site');if(!w)return;const id=uid();if(w.files.length)await keepFiles(id,w.files);put({k:'website',id,q:w.q,ln:w.ln,t:'Website design',d:`Like ${s.n}. One index.html file, no backend`,im:pic_?(s.im?.naturalWidth?cut(s.im,s.im.naturalWidth,s.im.naturalHeight):'art/velvet.jpg'):cut($('#vc'),1600,1000)})};
 
-/* ---------- the pianist: his music is off until somebody asks for it, and it stays in the foyer ---------- */
-const TUNE=(()=>{const b=$('#tune'),L=60,P=60;let on=false,c=null,g=null,t0=0,seen=null,busy=false;
-  const him=()=>HOUSE.crowd?.find(q=>q.px),phase=()=>mod((HOUSE.T||0)+(him()?.o||0),P),show=v=>{b.setAttribute('aria-pressed',v);on=v};
+/* ---------- the pianist: his music begins with the visitor's first click (browsers allow no sound before that) and plays everywhere but in the cinema ---------- */
+const TUNE=(()=>{const b=$('#tune'),L=60,P=60;let on=store.get('tune')!=='off',c=null,g=null,t0=0,seen=null,busy=false;
+  const him=()=>HOUSE.crowd?.find(q=>q.px),phase=()=>mod((HOUSE.T||0)+(him()?.o||0),P),all=$$('#tune,.tune2'),show=v=>{all.forEach(q=>q.setAttribute('aria-pressed',v));on=v};show(on);
   // Chopin, Nocturne op. 9 no. 2, as one long loop. It begins at the beginning, and his hands begin with it
-  async function start(){busy=true;try{if(!c){const A=window.AudioContext||window.webkitAudioContext;c=new A();g=c.createGain();g.gain.value=0;g.connect(c.destination);const r=await fetch('sound/piano.mp3?2');if(!r.ok)throw 0;const d=await c.decodeAudioData(await r.arrayBuffer()),s=c.createBufferSource();s.buffer=d;s.loop=true;const e=(d.duration-L-1)/2;s.loopStart=.5+Math.max(0,e);s.loopEnd=s.loopStart+L;s.connect(g);s.start(0,s.loopStart);t0=c.currentTime;const m=him();if(m)m.o-=phase()}await c.resume()}catch{c?.close?.();c=null;show(false);toast('The music did not load. Please try again.')}busy=false}
-  b.onclick=()=>{show(!on);if(on&&!busy)start()};
+  async function start(){busy=true;try{if(!c){const A=window.AudioContext||window.webkitAudioContext;c=new A();c.resume();g=c.createGain();g.gain.value=0;g.connect(c.destination);const r=await fetch('sound/piano.mp3?2');if(!r.ok)throw 0;const d=await c.decodeAudioData(await r.arrayBuffer()),s=c.createBufferSource();s.buffer=d;s.loop=true;const e=(d.duration-L-1)/2;s.loopStart=.5+Math.max(0,e);s.loopEnd=s.loopStart+L;s.connect(g);s.start(0,s.loopStart);t0=c.currentTime;const m=him();if(m)m.o-=phase()}await c.resume()}catch{c?.close?.();c=null;show(false);toast('The music did not load. Please try again.')}busy=false}
+  all.forEach(q=>q.onclick=e=>{e.stopPropagation();show(!on);store.set('tune',on?'on':'off');if(on&&!busy)start()});
+  const first=()=>{if(on&&!busy&&(hero.gone||$('dialog[open]'))&&(!c||c.state==='suspended')&&!document.hidden)start()};for(const n of['click','pointerup','keyup'])document.addEventListener(n,()=>setTimeout(first,0));
   document.addEventListener('visibilitychange',()=>{if(c)document.hidden?c.suspend():on&&c.resume()});
   return{lift(s){const o=!bar.classList.contains('off')&&bar.offsetLeft-bar.offsetWidth/2<70;b.style.bottom=o?bar.offsetHeight+(parseFloat(getComputedStyle(bar).bottom)||0)+14+'px':''},
-    step(){const v=entered&&hero.gone&&HOUSE.room===0&&!HOUSE.play;if(v!==seen){seen=v;b.classList.toggle('off',!v)}if(!c||busy)return;const m=him(),d=m?Math.hypot(HOUSE.cam.x-m.x,HOUSE.cam.z-m.z):6,to=on&&!HOUSE.play?HOUSE.room===0?.9-.5*clamp(d/13):HOUSE.room===4&&HOUSE.cam.z<20?.16:0:0;g.gain.setTargetAtTime(to,c.currentTime,.35);
+    step(){const v=!!hero.gone&&HOUSE.room!==2&&!HOUSE.play;if(v!==seen){seen=v;b.classList.toggle('off',!v)}if(!c||busy)return;const m=him(),d=m?Math.hypot(HOUSE.cam.x-m.x,HOUSE.cam.z-m.z):6,to=!on||HOUSE.play||HOUSE.room===2?0:HOUSE.room===0&&!$('#shop').open?.9-.5*clamp(d/13):HOUSE.room===4?.24:.34;g.gain.setTargetAtTime(to,c.currentTime,.35);
       if(m&&on&&c.state==='running'){let e=mod(c.currentTime-(c.outputLatency||0)-t0-phase()+P/2,P)-P/2;m.o+=e*.04}}}})();
+setInterval(()=>TUNE.step(),400);
 /* ---------- on foot: the first steps take the words away, and later the instructions ---------- */
 let was=null,far=0,film=null;function onFoot(){const c=HOUSE.cam;TUNE.step();if(was){const d=Math.hypot(c.x-was[0],c.z-was[1]);if(d<5)far+=d;if(far>1.2&&!hero.gone)away();if(hero.gone&&!hintAt&&HOUSE.ready){if(once())hintAt=-1;else tell(true)}if(hintAt>0){if(d<.0005&&++calm_===20)hintAt=performance.now();if((calm_>20||HOUSE.pad?.f)&&d<5)own_+=d;if(own_>3||performance.now()-hintAt>(calm_<20?4e4:16e3))tell(false)}}was=[c.x,c.z];if(film!==!!HOUSE.play){film=!!HOUSE.play;pad.classList.toggle('off',film)}}
 

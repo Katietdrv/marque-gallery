@@ -26,13 +26,13 @@ function card(k,q,n,all){
   const id=q.startsWith('u:')?q.slice(2):'',x=id?list.items.find(x=>x.id===id):built[q],down=n<0,t=E(x.t);
   return`<article class="card${down?' off':''}" data-q="${E(q)}" data-id="${id}"><div class="im" ${down?'':'draggable="true"'} style="background-image:url(${id?`/media/${id}/${x.cv||'wall.jpg'}`:x.src||''})">${id?'<span class="tag">Yours</span>':''}${x.page?`<span class="tag l">${x.nf?'Opens in a new tab':'People can use it'}</span>`:''}${down?'':`<span class="no">${n+1}</span>`}</div>`+
   (id?`<input class="t" value="${t}" maxlength="40" aria-label="Title"><input class="l" value="${E(x.l)}" maxlength="90" placeholder="One short line" aria-label="One short line">`:`<p class="own">${t}</p>`)+
-  `<div class="acts">${down?'':`<button class="btn" data-by="-1" aria-label="Move ${t} earlier" ${n?'':'disabled'}>←</button><button class="btn" data-by="1" aria-label="Move ${t} later" ${n<all-1?'':'disabled'}>→</button><button class="btn" data-by="0" ${n?'':'disabled'}>First</button>`}</div><div class="acts">${id&&x.parts?'<button class="btn" data-play>Play</button>':''}${id&&k==='site'?`<button class="btn" data-live>${x.page?'Change website':'Make it usable'}</button>`:''}<button class="btn g" data-hide="${down?0:1}">${down?'Bring back':'Take down'}</button></div>${id&&k==='film'&&!down?`<div class="acts"><button class="btn g" data-cover>${x.cv?'Change cover':'Add cover picture'}</button></div>`:''}${down?'<div class="acts"><button class="btn g" data-del>Delete forever</button></div>':''}${down?'':`<label class="tick inshop"><input type="checkbox" data-shop ${list.noshop?.includes(q)?'':'checked'}>In the shop</label>`}</article>`;
+  `<div class="acts">${down?'':`<button class="btn" data-by="-1" aria-label="Move ${t} earlier" ${n?'':'disabled'}>←</button><button class="btn" data-by="1" aria-label="Move ${t} later" ${n<all-1?'':'disabled'}>→</button><button class="btn" data-by="0" ${n?'':'disabled'}>First</button>`}</div><div class="acts">${id&&x.parts?'<button class="btn" data-play>Play</button>':''}${id&&k==='site'?`<button class="btn" data-live>${x.page?'Change website':'Make it usable'}</button>`:''}<button class="btn g" data-hide="${down?0:1}">${down?'Bring back':'Take down'}</button></div>${id&&k==='film'&&!down?`<div class="acts"><button class="btn g" data-cover>Title and cover</button></div>`:''}${down?'<div class="acts"><button class="btn g" data-del>Delete forever</button></div>':''}${down?'':`<label class="tick inshop"><input type="checkbox" data-shop ${list.noshop?.includes(q)?'':'checked'}>In the shop</label>`}</article>`;
 }
 function draw(){
   gate();
   for(const k of['poster','film','site']){
     const u=shown(k),o=gone(k),n=SPOT[k],halls=Math.ceil(u.length/n);
-    $('#'+k).innerHTML=u.map((q,i)=>(k!=='film'&&halls>1&&i%n===0?`<p class="hallmark">Hall ${i/n+1}</p>`:'')+card(k,q,i,u.length)).join('')+(o.length?'<p class="hallmark">Taken down <span>Nobody sees these. Bring one back, or delete it forever.</span></p>'+o.map(q=>card(k,q,-1)).join(''):'');
+    $('#'+k).innerHTML=u.map((q,i)=>(k!=='film'&&halls>1&&i%n===0?`<p class="hallmark">Hall ${i/n+1}</p>`:'')+card(k,q,i,u.length)).join('')+(o.length?`<p class="hallmark">Taken down <span>${u.length?'Nobody sees these. ':''}Bring one back, or delete it forever.</span></p>`+o.map(q=>card(k,q,-1)).join(''):'');
     $('#n'+k).textContent=!u.length?'Everything is taken down, so the house shows its own set until you add one.':k==='film'?`${u.length} on the programme. The first ${Math.min(n,u.length)} also hang as posters in the cinema.`:`${u.length} up now. One hall has room for ${n}${halls>1?`, so there are ${halls} halls.`:`. When you add more, the next hall opens by itself.`}`;
   }
 }
@@ -80,8 +80,10 @@ const loopOf=(f,W,H,rate,say)=>new Promise(done=>{const mt=mimeOf(),c=mk(W,H),x=
 const has=(b,w)=>{const a=new Uint8Array(b),c=[...w].map(x=>x.charCodeAt(0));for(let i=0;i<a.length-4;i++)if(a[i]===c[0]&&a[i+1]===c[1]&&a[i+2]===c[2]&&a[i+3]===c[3])return true;return false};
 const hevc=async f=>{for(const b of[f.slice(0,2e6),f.slice(Math.max(0,f.size-2e6))]){const a=await b.arrayBuffer();if(has(a,'hvc1')||has(a,'hev1'))return true}return false};
 const send=async(way,b)=>{for(let i=0;;i++)try{return await api(way,b,true)}catch(e){if(i>1||(e.status&&e.status<500&&e.status!==429))throw e;await new Promise(r=>setTimeout(r,900*(i+1)))}};
+// the progress stands right under the place where the file went in
+const near=k=>$(`.drop[data-k="${k}"]`).after(jobs);
 async function add(f,k,lv,one){
-  const j=job(lv?.name||f.name);let id=lv?.id;
+  near(k);const j=job(lv?.name||f.name);let id=lv?.id;
   try{
     const film=f.type.startsWith('video/')||/\.(mp4|mov|webm|m4v)$/i.test(f.name);if(!lv&&(k==='poster'?film||!f.type.startsWith('image/'):!film))throw Error(k==='poster'?'Only pictures go in the art room.':'Only videos go here.');
     if(film&&f.size>MAXV)throw Error('Too big. Keep videos under 80 MB.');
@@ -97,9 +99,10 @@ async function add(f,k,lv,one){
 }
 /* ---------- the cover of a reel, for the cinema wall ---------- */
 let cvId='',cvPic=null;const cvDraw=async f=>{if(!f.type.startsWith('image/'))throw Error('Please choose a picture.');const m=await picture(f),c=draw_(m,m.naturalWidth,m.naturalHeight,800,1000,true);URL.revokeObjectURL(m.src);return jpg(c,.88)};
-function askCover(id){const x=list.items.find(x=>x.id===id);if(!x||$('dialog[open]'))return;cvId=id;cvPic=null;$('#cvt').textContent=x.t;$('#cvp').style.backgroundImage=`url(/media/${id}/${x.cv||'wall.jpg'})`;$('#cvs').textContent='';$('#cvok').hidden=true;$('#cvno').textContent=x.cv?'Keep this cover':'Keep the picture from the video';$('#cover').showModal()}
-$('#cvf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{cvPic=await cvDraw(f);$('#cvp').style.backgroundImage=`url(${URL.createObjectURL(cvPic)})`;$('#cvs').textContent='This is how it hangs on the wall.';$('#cvok').hidden=false}catch(x){$('#cvs').textContent=x.message}};
-$('#cvok').onclick=async()=>{const b=$('#cvok'),id=cvId,f='c'+Date.now().toString(36)+'.jpg';b.disabled=true;$('#cvs').textContent='Uploading';try{await send(`file/${id}/${f}`,cvPic);list=await api('cover',{id,f});draw();$('#cover').close();note('The new cover hangs in the cinema in about half a minute.',true)}catch(x){$('#cvs').textContent=x.message}b.disabled=false};
+function askCover(id){const x=list.items.find(x=>x.id===id);if(!x||$('dialog[open]'))return;cvId=id;cvPic=null;$('#cvt').value=x.t;$('#cvp').style.backgroundImage=`url(/media/${id}/${x.cv||'wall.jpg'})`;$('#cvs').textContent=x.cv?'':'This picture is from the video. You can choose your own.';$('#cover').showModal();$('#cvt').select()}
+$('#cvf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{cvPic=await cvDraw(f);$('#cvp').style.backgroundImage=`url(${URL.createObjectURL(cvPic)})`;$('#cvs').textContent='This is how it hangs on the wall. Press Save.'}catch(x){$('#cvs').textContent=x.message}};
+$('#cvok').onclick=async()=>{const b=$('#cvok'),id=cvId,x=list.items.find(x=>x.id===id),t=$('#cvt').value.trim();b.disabled=true;$('#cvs').textContent='Saving';try{if(cvPic){const f='c'+Date.now().toString(36)+'.jpg';await send(`file/${id}/${f}`,cvPic);list=await api('cover',{id,f})}if(t&&t!==x?.t)list=await api('text',{id,t,l:x?.l||''});draw();$('#cover').close();near('film');note('Saved. The cinema shows it in about half a minute.',true)}catch(x){$('#cvs').textContent=x.message}b.disabled=false};
+$('#cvt').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#cvok').click()}};
 $('#cvno').onclick=()=>$('#cover').close();
 /* ---------- a website people can use: its link, its index.html, or a zip with everything ---------- */
 let editing='',lv=null;const EXT=/\.(html?|m?js|css|json|svg|png|jpe?g|webp|avif|gif|ico|mp4|webm|mov|mp3|wav|woff2?|ttf|otf|glb|gltf|wasm|txt|hdr|bin)$/i;
