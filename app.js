@@ -248,16 +248,18 @@ $('#vadd').onclick=async()=>{const s=SITES[si],pic_=s.parts||s.still||s.live;if(
 /* ---------- the pianist: his music begins with the visitor's first click (browsers allow no sound before that) ----------
    The piano stands in the foyer and the sound goes from there. Near it you hear the strings, far away the hall,
    behind the closed front door and in the cinema only what comes through a wall: the low notes. */
-const TUNE=(()=>{const b=$('#tune'),L=60,P=60;let on=store.get('tune')!=='off',c=null,N=null,hushed=0,t0=0,seen=null,busy=false,door=null,was=0,mix=null;
+const TUNE=(()=>{const b=$('#tune'),L=60,P=60;let on=true,c=null,N=null,hushed=0,t0=0,seen=null,busy=false,door=null,was=0,mix=null;
   const him=()=>HOUSE.crowd?.find(q=>q.px),phase=()=>mod((HOUSE.T||0)+(him()?.o||0),P),all=$$('#tune,.tune2'),show=v=>{all.forEach(q=>q.setAttribute('aria-pressed',v));on=v};show(on);
   // the echo of a marble hall, made here: first the walls, then a long soft tail
   function hall(){const n=Math.round(c.sampleRate*2.3),B=c.createBuffer(2,n,c.sampleRate);let z=11;const r=()=>(z=z*16807%2147483647)/1073741823.5-1;for(let k=0;k<2;k++){const d=B.getChannelData(k);let y=0;for(let i=0;i<n;i++){const t=i/c.sampleRate,a=.55*Math.exp(-t*7)+.04;y+=(r()-y)*Math.min(.9,a+.08);d[i]=y*Math.exp(-t*2.7)*Math.min(1,t/.012)}for(const[t,g]of[[.017,.7],[.029,.5],[.041,.42],[.058,.3]])d[Math.round((t+k*.004)*c.sampleRate)]+=g*(k?-1:1)*.35}return B}
   function build(buf){const G=v=>{const g=c.createGain();g.gain.value=v;return g},F=(t,f,q)=>{const x=c.createBiquadFilter();x.type=t;x.frequency.value=f;x.Q.value=q;return x};
     N={s:c.createBufferSource(),a:F('lowpass',420,.54),b:F('lowpass',420,1.3),bass:F('peaking',165,.9),dry:G(0),wet:G(0),hall:c.createConvolver(),pan:c.createStereoPanner?c.createStereoPanner():null,out:G(0),door:G(0)};N.hall.buffer=hall();N.s.buffer=buf;N.s.loop=true;const e=(buf.duration-L-1)/2;N.s.loopStart=.5+Math.max(0,e);N.s.loopEnd=N.s.loopStart+L;
     N.s.connect(N.a);N.a.connect(N.b);N.b.connect(N.bass);N.bass.connect(N.dry);N.bass.connect(N.wet);N.wet.connect(N.hall);N.hall.connect(N.out);if(N.pan){N.dry.connect(N.pan);N.pan.connect(N.out)}else N.dry.connect(N.out);N.out.connect(c.destination);N.door.connect(c.destination);N.s.start(0,N.s.loopStart)}
-  async function start(){busy=true;try{if(!c){const A=window.AudioContext||window.webkitAudioContext;c=new A();c.resume();const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>c.decodeAudioData(d));const buf=await get('sound/piano.mp3?2');build(buf);t0=c.currentTime;const m=him();if(m)m.o-=phase();get('sound/door.mp3?1').then(d=>door=d).catch(()=>{})}await c.resume()}catch{c?.close?.();c=null;N=null;show(false);toast('The music did not load. Please try again.')}busy=false}
-  all.forEach(q=>q.onclick=e=>{e.stopPropagation();show(!on);store.set('tune',on?'on':'off');if(on&&!busy)start()});
-  const first=()=>{if(on&&!busy&&(hero.gone||$('dialog[open]'))&&(!c||c.state==='suspended')&&!document.hidden)start()};for(const n of['click','pointerup','keyup'])document.addEventListener(n,()=>setTimeout(first,0));
+  async function start(){busy=true;try{if(!c){const A=window.AudioContext||window.webkitAudioContext;c=new A();c.resume();const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>c.decodeAudioData(d));const buf=await get('sound/piano.mp3?2');build(buf);t0=c.currentTime;const m=him();if(m)m.o-=phase();get('sound/door.mp3?1').then(d=>door=d).catch(()=>{})}await Promise.race([c.resume(),new Promise(r=>setTimeout(r,400))])}catch{c?.close?.();c=null;N=null;show(false);toast('The music did not load. Please try again.')}busy=false}
+  all.forEach(q=>q.onclick=e=>{e.stopPropagation();show(!on);if(on&&!busy)start()});
+  // on at every visit. Browsers allow sound only after the first touch, so everything is loaded before and starts right with it
+  const first=()=>{if(!on||document.hidden)return;if(c&&c.state==='suspended')c.resume();else if(!c&&!busy)start()};for(const n of['pointerdown','click','pointerup','touchend','keydown'])document.addEventListener(n,first,true);
+  const early=()=>HOUSE.ready||!HOUSE.can?on&&!c&&!busy&&start():setTimeout(early,300);setTimeout(early,300);
   document.addEventListener('visibilitychange',()=>{if(c)document.hidden?c.suspend():on&&c.resume()});
   // where the sound comes from, seen from the visitor: left -1, right 1
   const side=(x,z)=>{const C=HOUSE.cam,dx=x-C.x,dz=z-C.z,l=Math.hypot(dx,dz)||1;return(dx*Math.cos(C.a)+dz*Math.sin(C.a))/l*Math.min(1,l/2.5)};
@@ -265,12 +267,12 @@ const TUNE=(()=>{const b=$('#tune'),L=60,P=60;let on=store.get('tune')!=='off',c
     if(r===4){const n=clamp(1-(C.z-10.5)/25),o=HOUSE.door?.()??0,q=o*o*(3-2*o),h=330+330*n;hz=h*Math.pow(17000/h,q);v=.42+.36*n*n+q*n*.42;dry=.42+.4*q*n;wet=.95-.35*q;pan=side(0,9.6)*.75;bass=7*(1-q)}
     else if(r===2){hz=390;v=.95;dry=.35;wet=.8;pan=side(7.2,-4)*.8;bass=7}
     else if(r===0){const d=m?Math.hypot(C.x-m.x,C.z-m.z):6,k=clamp((d-1.2)/12);hz=19000-7000*k;v=.92-.30*k;dry=.98-.50*k;wet=.16+.42*k;pan=m?side(m.x,m.z)*.7:0;bass=0}
-    else{const D=r===1?[-7.2,-4]:[0,-9.2],k=clamp(Math.hypot(C.x-D[0],C.z-D[1])/26);hz=12000-5500*k;v=.88-.2*k;dry=.52-.2*k;wet=.42+.2*k;pan=side(...D)*.55;bass=0}
+    else{const D=r===1?[-7.2,-4]:[0,-9.2],k=clamp(Math.hypot(C.x-D[0],C.z-D[1])/26);hz=2700-900*k;v=1.02-.12*k;dry=.62-.14*k;wet=.42+.12*k;pan=side(...D)*.55;bass=2.5}
     if(shop){v*=.62;pan=0}return{v,hz,dry,wet,pan,bass}}
   return{hush(){hushed=performance.now()+15000},get mix(){return mix},lift(s){const o=!bar.classList.contains('off')&&bar.offsetLeft-bar.offsetWidth/2<70;b.style.bottom=o?bar.offsetHeight+(parseFloat(getComputedStyle(bar).bottom)||0)+14+'px':''},
     clink(up){if(!on)return;const a=new Audio('sound/clink.mp3?1');a.volume=up?.5:.35;a.play().catch(()=>{})},
     knock(i){if(!N||!door||!on||HOUSE.play||HOUSE.room&&HOUSE.room!==4)return;const s=c.createBufferSource(),d=Math.abs(HOUSE.cam.z-9.6);s.buffer=door;s.connect(N.door);N.door.gain.value=.75*clamp(1.15-d/13);s.start(0,i?2.5:0,i?1.6:2.3)},
-    step(){const v=!!hero.gone&&!HOUSE.play;if(v!==seen){seen=v;b.classList.toggle('off',!v)}const o=HOUSE.door?.()??0;if(o>.015&&was<=.015)this.knock(0);if(o<.05&&was>=.05)this.knock(1);was=o;
+    step(){const v=!HOUSE.play;if(v!==seen){seen=v;b.classList.toggle('off',!v)}b.classList.toggle('front',!hero.gone);const o=HOUSE.door?.()??0;if(o>.015&&was<=.015)this.knock(0);if(o<.05&&was>=.05)this.knock(1);was=o;
       const quiet=!on||HOUSE.play||$('#shop').open||!!again||HOUSE.room===2&&performance.now()<hushed;mix=hear();if(quiet)mix.v=0;if(!N||busy)return;const t=c.currentTime,to=(p,x,k)=>p.setTargetAtTime(x,t,k);
       to(N.out.gain,mix.v,quiet?.5:.32);to(N.a.frequency,mix.hz,.2);to(N.b.frequency,mix.hz,.2);to(N.bass.gain,mix.bass,.25);to(N.dry.gain,mix.dry,.25);to(N.wet.gain,mix.wet,.25);if(N.pan)to(N.pan.pan,mix.pan,.16);
       const m=him();if(m&&on&&c.state==='running'){let e=mod(t-(c.outputLatency||0)-t0-phase()+P/2,P)-P/2;m.o+=e*.04}}}})();
