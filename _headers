@@ -8,6 +8,8 @@
   Cache-Control: public, max-age=604800
 /people/*
   Cache-Control: public, max-age=604800
+/sound/*
+  Cache-Control: public, max-age=604800
 /backstage*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store

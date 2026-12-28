@@ -5,7 +5,7 @@ import { isAdmin, fromHere, json } from '../lib/door.mjs';
 import { lonely, edit } from '../lib/post.mjs';
 
 const ASK = /^[0-9a-z]{8,11}-[0-9a-f-]{36}$/;
-const ID = /^[0-9a-f-]{36}$/, FILE = /^(wall\.jpg|full\.jpg|strip\.jpg|loop|v\d{1,2})$/;
+const ID = /^[0-9a-f-]{36}$/, FILE = /^(wall\.jpg|full\.jpg|strip\.jpg|c[0-9a-z]{6,10}\.jpg|loop|v\d{1,2})$/;
 const MAX_PART = 4.4e6, MAX_PARTS = 24, MAX_ITEMS = 300, KINDS = ['poster', 'film', 'site'];
 const WFILE = /^[\w\-.()@+,~ ]{1,90}$/, MAXW = 5; // website files: pieces of at most 4.4 MB
 const MIME = { html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif', gif: 'image/gif', ico: 'image/x-icon', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mp3: 'audio/mpeg', wav: 'audio/wav', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', glb: 'model/gltf-binary', gltf: 'model/gltf+json', wasm: 'application/wasm', txt: 'text/plain; charset=utf-8', hdr: 'application/octet-stream', bin: 'application/octet-stream' };
@@ -20,7 +20,7 @@ const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim()
 
 async function read(s) {
   const e = await s.getWithMetadata('list', { type: 'json' });
-  return { list: { items: [], hide: [], order: {}, shop: null, noshop: [], closed: 0, ...(e?.data || {}) }, etag: e?.etag };
+  return { list: { items: [], hide: [], order: {}, shop: null, noshop: [], gone: [], closed: 0, ...(e?.data || {}) }, etag: e?.etag };
 }
 // change the list safely, also when two windows are open
 async function change(s, fn) {
@@ -74,7 +74,7 @@ export default async req => {
   // what hangs in the house, for everyone
   if (what === 'house' && req.method === 'GET') {
     const { list } = await read(s);
-    return json({ items: list.items, hide: list.hide, order: list.order, shop: list.shop, noshop: list.noshop, closed: !!list.closed }, 200, { 'cache-control': 'public, max-age=0, must-revalidate', 'netlify-cdn-cache-control': 'public, max-age=20' });
+    return json({ items: list.items, hide: [...list.hide, ...list.gone], order: list.order, shop: list.shop, noshop: list.noshop, closed: !!list.closed }, 200, { 'cache-control': 'public, max-age=0, must-revalidate', 'netlify-cdn-cache-control': 'public, max-age=20' });
   }
 
   // from here on: only backstage
@@ -176,6 +176,22 @@ export default async req => {
     const r = await change(s, l => { const x = l.items.find(x => x.id === id); if (!x) return { error: 'It is gone already.' }; x.t = text(b.t, 40) || 'Untitled'; x.l = text(b.l, 90) });
     return json(r.error ? r : r.list, r.error ? 404 : 200);
   }
+  // the cover of a reel: the picture that hangs on the cinema wall
+  if (what === 'cover') {
+    const f = String(b.f || '');
+    if (!ID.test(id) || !/^c[0-9a-z]{6,10}\.jpg$/.test(f) || !(await s.getMetadata(`file/${id}/${f}`))) return json({ error: 'The picture did not arrive. Please try again.' }, 400);
+    let old = '';
+    const r = await change(s, l => { const x = l.items.find(x => x.id === id && x.k === 'film'); if (!x) return { error: 'It is gone already.' }; old = x.cv || ''; x.cv = f });
+    if (!r.error && old && old !== f) await s.delete(`file/${id}/${old}`);
+    return json(r.error ? r : r.list, r.error ? 404 : 200);
+  }
+  // one of the pictures that came with the house: gone for good
+  if (what === 'gone') {
+    const k = text(b.key, 80);
+    if (!/^(poster|film|site):./.test(k)) return json({ error: 'Wrong picture.' }, 400);
+    const r = await change(s, l => { if (!l.gone.includes(k)) l.gone = [...l.gone, k].slice(-200); l.hide = l.hide.filter(x => x !== k); l.noshop = l.noshop.filter(x => x !== k) });
+    return json(r.error ? r : r.list, r.error ? 409 : 200);
+  }
   if (what === 'order') {
     if (!KINDS.includes(b.k) || !Array.isArray(b.keys) || b.keys.length > 400) return json({ error: 'Wrong order.' }, 400);
     const keys = [...new Set(b.keys.map(x => text(x, 80)).filter(Boolean))], r = await change(s, l => { l.order = { ...l.order, [b.k]: keys } });
@@ -194,7 +210,7 @@ export default async req => {
       w[k] = l.slice(0, 300);
       d[k] = text(b.d?.[k], 40);
     }
-    const tx = {}; for (const q of ['posts', 'reel', 'site']) tx[q] = { t: text(b.tx?.[q]?.t, 30), l: text(b.tx?.[q]?.l, 120), g: text(b.tx?.[q]?.g, 400) };
+    const tx = {}; for (const q of ['posts', 'reel', 'site']) tx[q] = { t: text(b.tx?.[q]?.t, 30), l: text(b.tx?.[q]?.l, 120), g: text(b.tx?.[q]?.g, 400), m: text(b.tx?.[q]?.m, 400) };
     const off = ['posts', 'reel', 'site'].filter(q => Array.isArray(b.off) && b.off.includes(q));
     const c = parseInt(b.changes, 10), shop = { tx, off, note: text(b.note, 160), cur: ['€', '$', '£', 'лв'].includes(b.cur) ? b.cur : '€', p, w, d, changes: c >= 0 && c < 20 ? c : '', refund: text(b.refund, 300) };
     const r = await change(s, l => { l.shop = shop });
@@ -241,11 +257,11 @@ export default async req => {
   }
   if (what === 'delete') {
     if (!ID.test(id)) return json({ error: 'Not found' }, 404);
-    const r = await change(s, l => { l.items = l.items.filter(x => x.id !== id); l.noshop = l.noshop.filter(x => x !== 'u:' + id) });
+    const r = await change(s, l => { l.items = l.items.filter(x => x.id !== id); for (const q of ['noshop', 'hide']) l[q] = l[q].filter(x => x !== 'u:' + id) });
     if (!r.error) await wipe(s, id);
     return json(r.error ? r : r.list, r.error ? 409 : 200);
   }
   return json({ error: 'Not found' }, 404);
 };
 
-export const config = { path: ['/api/house', '/api/backstage', '/api/start', '/api/add', '/api/text', '/api/order', '/api/hide', '/api/shop', '/api/show', '/api/look', '/api/page', '/api/delete', '/api/asked', '/api/askdone', '/api/askplan', '/api/closed', '/api/askpaid', '/api/paygone', '/api/askfile/*', '/api/file/*', '/media/*'] };
+export const config = { path: ['/api/house', '/api/backstage', '/api/start', '/api/add', '/api/text', '/api/order', '/api/hide', '/api/shop', '/api/show', '/api/look', '/api/page', '/api/delete', '/api/asked', '/api/askdone', '/api/askplan', '/api/closed', '/api/cover', '/api/gone', '/api/askpaid', '/api/paygone', '/api/askfile/*', '/api/file/*', '/media/*'] };

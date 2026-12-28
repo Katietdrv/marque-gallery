@@ -27,3 +27,8 @@ SOFTWARE.
 Sofa, pouf and stained glass lamp: Khronos glTF sample models by Eric Chadwick, (c) Wayfair, CC BY 4.0
 https://github.com/KhronosGroup/glTF-Sample-Assets
 https://creativecommons.org/licenses/by/4.0/
+
+
+Piano music: Frederic Chopin, Nocturne in E flat major, op. 9 no. 2 (1832, public domain). Our own recording,
+made with the samples of the Salamander Grand Piano by Alexander Holm, CC BY 3.0
+https://creativecommons.org/licenses/by/3.0/

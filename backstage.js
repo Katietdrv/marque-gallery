@@ -21,18 +21,18 @@ const still=s=>{const c=mk(1600,1000),x=c.getContext('2d');try{s.d(x,2,.5,.5)}ca
 const BUILT={poster:ART.map(a=>['poster:'+a.t,{t:a.t,src:a.src}]),film:FILMS.map(a=>['film:'+a.t,{t:a.t,src:a.src}]),site:SITES.map(s=>['site:'+s.n,{t:s.n,s}])};
 const built=Object.fromEntries(Object.values(BUILT).flat());
 pic.onload=()=>{for(const[,x]of BUILT.site)x.src=still(x.s);if(!$('#in').hidden)draw()};pic.src='art/sample.jpg';
-const row=k=>hung(k,BUILT[k].map(x=>x[0]),list),shown=k=>row(k).filter(q=>!list.hide.includes(q)),gone=k=>row(k).filter(q=>list.hide.includes(q));
+const row=k=>hung(k,BUILT[k].map(x=>x[0]).filter(q=>!list.gone?.includes(q)),list),shown=k=>row(k).filter(q=>!list.hide.includes(q)),gone=k=>row(k).filter(q=>list.hide.includes(q));
 function card(k,q,n,all){
   const id=q.startsWith('u:')?q.slice(2):'',x=id?list.items.find(x=>x.id===id):built[q],down=n<0,t=E(x.t);
-  return`<article class="card${down?' off':''}" data-q="${E(q)}" data-id="${id}"><div class="im" ${down?'':'draggable="true"'} style="background-image:url(${id?`/media/${id}/wall.jpg`:x.src||''})">${id?'<span class="tag">Yours</span>':''}${x.page?`<span class="tag l">${x.nf?'Opens in a new tab':'People can use it'}</span>`:''}${down?'':`<span class="no">${n+1}</span>`}</div>`+
+  return`<article class="card${down?' off':''}" data-q="${E(q)}" data-id="${id}"><div class="im" ${down?'':'draggable="true"'} style="background-image:url(${id?`/media/${id}/${x.cv||'wall.jpg'}`:x.src||''})">${id?'<span class="tag">Yours</span>':''}${x.page?`<span class="tag l">${x.nf?'Opens in a new tab':'People can use it'}</span>`:''}${down?'':`<span class="no">${n+1}</span>`}</div>`+
   (id?`<input class="t" value="${t}" maxlength="40" aria-label="Title"><input class="l" value="${E(x.l)}" maxlength="90" placeholder="One short line" aria-label="One short line">`:`<p class="own">${t}</p>`)+
-  `<div class="acts">${down?'':`<button class="btn" data-by="-1" aria-label="Move ${t} earlier" ${n?'':'disabled'}>←</button><button class="btn" data-by="1" aria-label="Move ${t} later" ${n<all-1?'':'disabled'}>→</button><button class="btn" data-by="0" ${n?'':'disabled'}>First</button>`}</div><div class="acts">${id&&x.parts?'<button class="btn" data-play>Play</button>':''}${id&&k==='site'?`<button class="btn" data-live>${x.page?'Change website':'Make it usable'}</button>`:''}${id?'<button class="btn g" data-del>Delete</button>':`<button class="btn g" data-hide="${down?0:1}">${down?'Bring back':'Take down'}</button>`}</div>${down?'':`<label class="tick inshop"><input type="checkbox" data-shop ${list.noshop?.includes(q)?'':'checked'}>In the shop</label>`}</article>`;
+  `<div class="acts">${down?'':`<button class="btn" data-by="-1" aria-label="Move ${t} earlier" ${n?'':'disabled'}>←</button><button class="btn" data-by="1" aria-label="Move ${t} later" ${n<all-1?'':'disabled'}>→</button><button class="btn" data-by="0" ${n?'':'disabled'}>First</button>`}</div><div class="acts">${id&&x.parts?'<button class="btn" data-play>Play</button>':''}${id&&k==='site'?`<button class="btn" data-live>${x.page?'Change website':'Make it usable'}</button>`:''}<button class="btn g" data-hide="${down?0:1}">${down?'Bring back':'Take down'}</button></div>${id&&k==='film'&&!down?`<div class="acts"><button class="btn g" data-cover>${x.cv?'Change cover':'Add cover picture'}</button></div>`:''}${down?'<div class="acts"><button class="btn g" data-del>Delete forever</button></div>':''}${down?'':`<label class="tick inshop"><input type="checkbox" data-shop ${list.noshop?.includes(q)?'':'checked'}>In the shop</label>`}</article>`;
 }
 function draw(){
   gate();
   for(const k of['poster','film','site']){
     const u=shown(k),o=gone(k),n=SPOT[k],halls=Math.ceil(u.length/n);
-    $('#'+k).innerHTML=u.map((q,i)=>(k!=='film'&&halls>1&&i%n===0?`<p class="hallmark">Hall ${i/n+1}</p>`:'')+card(k,q,i,u.length)).join('')+(o.length?'<p class="hallmark">Taken down</p>'+o.map(q=>card(k,q,-1)).join(''):'');
+    $('#'+k).innerHTML=u.map((q,i)=>(k!=='film'&&halls>1&&i%n===0?`<p class="hallmark">Hall ${i/n+1}</p>`:'')+card(k,q,i,u.length)).join('')+(o.length?'<p class="hallmark">Taken down <span>Nobody sees these. Bring one back, or delete it forever.</span></p>'+o.map(q=>card(k,q,-1)).join(''):'');
     $('#n'+k).textContent=!u.length?'Everything is taken down, so the house shows its own set until you add one.':k==='film'?`${u.length} on the programme. The first ${Math.min(n,u.length)} also hang as posters in the cinema.`:`${u.length} up now. One hall has room for ${n}${halls>1?`, so there are ${halls} halls.`:`. When you add more, the next hall opens by itself.`}`;
   }
 }
@@ -44,7 +44,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('.card button');i
   if(b.dataset.hide)return act('hide',{key:q,on:b.dataset.hide==='1'});
   if('play'in b.dataset)return play(c,b);
   if('live'in b.dataset){editing=id;$('#lurl').scrollIntoView({block:'center'});$('#lurl').focus({preventScroll:true});note(`Now paste the link or choose the file for ${c.querySelector('.t').value}.`,true);return}
-  if('del'in b.dataset){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Delete for good';setTimeout(()=>{b.classList.remove('sure');b.textContent='Delete'},4000);return}b.disabled=true;act('delete',{id})}});
+  if('del'in b.dataset){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sure? This is final';setTimeout(()=>{b.classList.remove('sure');b.textContent='Delete forever'},4000);return}b.disabled=true;id?act('delete',{id}):act('gone',{key:q})}
+  if('cover'in b.dataset)askCover(id)});
 document.addEventListener('change',e=>{const c=e.target.closest('.card');if(c&&'shop'in e.target.dataset)return act('show',{key:c.dataset.q,on:e.target.checked});if(c&&e.target.matches('input'))act('text',{id:c.dataset.id,t:$('.t',c).value,l:$('.l',c).value})});
 let held=null;const clear=()=>$$('.card.to').forEach(c=>c.classList.remove('to'));
 document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.card');if(!c||!e.target.matches('.im'))return;held=c;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',c.dataset.q);c.classList.add('held')});
@@ -79,7 +80,7 @@ const loopOf=(f,W,H,rate,say)=>new Promise(done=>{const mt=mimeOf(),c=mk(W,H),x=
 const has=(b,w)=>{const a=new Uint8Array(b),c=[...w].map(x=>x.charCodeAt(0));for(let i=0;i<a.length-4;i++)if(a[i]===c[0]&&a[i+1]===c[1]&&a[i+2]===c[2]&&a[i+3]===c[3])return true;return false};
 const hevc=async f=>{for(const b of[f.slice(0,2e6),f.slice(Math.max(0,f.size-2e6))]){const a=await b.arrayBuffer();if(has(a,'hvc1')||has(a,'hev1'))return true}return false};
 const send=async(way,b)=>{for(let i=0;;i++)try{return await api(way,b,true)}catch(e){if(i>1||(e.status&&e.status<500&&e.status!==429))throw e;await new Promise(r=>setTimeout(r,900*(i+1)))}};
-async function add(f,k,lv){
+async function add(f,k,lv,one){
   const j=job(lv?.name||f.name);let id=lv?.id;
   try{
     const film=f.type.startsWith('video/')||/\.(mp4|mov|webm|m4v)$/i.test(f.name);if(!lv&&(k==='poster'?film||!f.type.startsWith('image/'):!film))throw Error(k==='poster'?'Only pictures go in the art room.':'Only videos go here.');
@@ -90,10 +91,16 @@ async function add(f,k,lv){
     else{const m=await picture(f),w=m.naturalWidth,h=m.naturalHeight,k=Math.min(1,1600/Math.max(w,h));files=[['wall.jpg',await jpg(draw_(m,w,h,640,800,true),.86)],['full.jpg',await jpg(draw_(m,w,h,Math.round(w*k),Math.round(h*k)),.88)]];URL.revokeObjectURL(m.src)}
     id=id||(await api('start',{})).id;const all=files.reduce((a,x)=>a+x[1].size,0);let done=0;
     for(const[n,b]of files){await send(`file/${id}/${n}`,b);done+=b.size;j.say(`Uploading ${Math.round(done/all*100)}%`,done/all)}
-    list=await api('add',{id,k,t:lv?.name||title(f.name),l:'',...(lv?.at||{}),parts:film?files.length-j.n:0,type:/webm/.test(f.type)?'video/webm':'video/mp4',loop:j.lt||''});draw();
+    list=await api('add',{id,k,t:lv?.name||title(f.name),l:'',...(lv?.at||{}),parts:film?files.length-j.n:0,type:/webm/.test(f.type)?'video/webm':'video/mp4',loop:j.lt||''});draw();if(k==='film'&&one)askCover(id);
     j.done(old?'Hanging, but this is iPhone HEVC video. Some computers cannot play it. MP4 (H.264) is safer.':'Hanging');
   }catch(e){j.bad(e.message);if(id)api('delete',{id}).catch(()=>{})}
 }
+/* ---------- the cover of a reel, for the cinema wall ---------- */
+let cvId='',cvPic=null;const cvDraw=async f=>{if(!f.type.startsWith('image/'))throw Error('Please choose a picture.');const m=await picture(f),c=draw_(m,m.naturalWidth,m.naturalHeight,800,1000,true);URL.revokeObjectURL(m.src);return jpg(c,.88)};
+function askCover(id){const x=list.items.find(x=>x.id===id);if(!x||$('dialog[open]'))return;cvId=id;cvPic=null;$('#cvt').textContent=x.t;$('#cvp').style.backgroundImage=`url(/media/${id}/${x.cv||'wall.jpg'})`;$('#cvs').textContent='';$('#cvok').hidden=true;$('#cvno').textContent=x.cv?'Keep this cover':'Keep the picture from the video';$('#cover').showModal()}
+$('#cvf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{cvPic=await cvDraw(f);$('#cvp').style.backgroundImage=`url(${URL.createObjectURL(cvPic)})`;$('#cvs').textContent='This is how it hangs on the wall.';$('#cvok').hidden=false}catch(x){$('#cvs').textContent=x.message}};
+$('#cvok').onclick=async()=>{const b=$('#cvok'),id=cvId,f='c'+Date.now().toString(36)+'.jpg';b.disabled=true;$('#cvs').textContent='Uploading';try{await send(`file/${id}/${f}`,cvPic);list=await api('cover',{id,f});draw();$('#cover').close();note('The new cover hangs in the cinema in about half a minute.',true)}catch(x){$('#cvs').textContent=x.message}b.disabled=false};
+$('#cvno').onclick=()=>$('#cover').close();
 /* ---------- a website people can use: its link, its index.html, or a zip with everything ---------- */
 let editing='',lv=null;const EXT=/\.(html?|m?js|css|json|svg|png|jpe?g|webp|avif|gif|ico|mp4|webm|mov|mp3|wav|woff2?|ttf|otf|glb|gltf|wasm|txt|hdr|bin)$/i;
 async function unzip(f){const b=new Uint8Array(await f.arrayBuffer()),v=new DataView(b.buffer);let e=b.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('This zip did not open.');let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true),o=[];
@@ -124,7 +131,7 @@ $('#lrec').onclick=async()=>{let st;const s=$('#lsay'),b=$('#lrec');try{st=await
   const t0=performance.now();const end=new Promise(r=>m.onstop=r);m.start(500);(function go(){const t=(performance.now()-t0)/1000;if(t>=L||track.readyState==='ended'){if(m.state!=='inactive')m.stop();return}paint();s.textContent=`Filming. Move and scroll in the website. ${Math.ceil(L-t)}`;requestAnimationFrame(go)})();await end;stop();b.disabled=false;$('#lown').hidden=$('#lno').disabled=false;
   const f=new Blob(chunks,{type:mt.split(';')[0]});if(f.size<20000){s.textContent='The film was empty. Press Film it again.';return}go_(new File([f],'website.'+(/mp4/.test(f.type)?'mp4':'webm'),{type:f.type}),f.size<4.3e6)};
 
-let line=Promise.resolve();const take=(fs,k)=>{for(const f of fs)line=line.then(()=>add(f,k))};
+let line=Promise.resolve();const take=(fs,k)=>{const l=[...fs];for(const f of l)line=line.then(()=>add(f,k,null,l.length===1))};
 for(const z of $$('.drop[data-k]')){const k=z.dataset.k;$('input',z).onchange=e=>{take([...e.target.files],k);e.target.value=''};for(const v of['dragover','dragleave','drop'])z.addEventListener(v,e=>{e.preventDefault();z.classList.toggle('over',v==='dragover');if(v==='drop'&&e.dataTransfer.files.length)take([...e.dataTransfer.files],k)})}
 come();
 

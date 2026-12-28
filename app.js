@@ -12,19 +12,23 @@ $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()
 document.addEventListener('pointermove',e=>{const b=e.target.closest?.('.btn,.x,.bk');if(b){const r=b.getBoundingClientRect();b.style.setProperty('--gx',(e.clientX-r.left)/r.width*100+'%');b.style.setProperty('--gy',(e.clientY-r.top)/r.height*100+'%')}},{passive:true});
 
 /* ---------- entrance: the gate is open, everybody walks in on foot ---------- */
-let entered=false;const hero=$('#hero'),pad=$('#pad'),how=$('#how');if(!HOUSE.can)document.body.classList.add('still');
+let entered=false;const hero=$('#hero'),pad=$('#pad'),hint=$('#hint');if(!HOUSE.can)document.body.classList.add('still');
 const away=()=>{if(hero.gone)return;hero.gone=true;hero.style.opacity=0;setTimeout(()=>{hero.hidden=true;lift()},500);lift()};
 $('#enter').onclick=()=>{away();if(!HOUSE.ready||HOUSE.flat){flat();return}goRoom(0)};
-// the small joystick: lean it and you walk, further is faster
-const ring=$('.ring',pad),lean=(x,y)=>{const d=Math.hypot(x,y),k=d>1?1/d:1;x*=k;y*=k;ring.style.setProperty('--kx',x*30+'px');ring.style.setProperty('--ky',y*30+'px');const soft=v=>Math.abs(v)<.2?0:Math.sign(v)*(Math.abs(v)-.2)/.8;HOUSE.pad.f=-soft(y);HOUSE.pad.t=soft(x);ring.classList.toggle('on',held!=null)};
-let held=null,since=0;const aim=e=>{const r=ring.getBoundingClientRect(),q=r.width/2*.62;lean((e.clientX-r.left-r.width/2)/q,(e.clientY-r.top-r.height/2)/q)};
+// the circle to walk with, as arrows or as a joystick. The joystick goes faster when you lean it further
+HOUSE.pad??={f:0,t:0};const ring=$('.ring',pad),lean=(x,y)=>{const d=Math.hypot(x,y);if(by==='arrows'){const g=v=>d>.25&&Math.abs(v)/d>.5?Math.sign(v):0;ring.dataset.f=HOUSE.pad.f=-g(y);ring.dataset.t=HOUSE.pad.t=g(x);ring.classList.toggle('on',held!=null);return}const k=d>1?1/d:1;x*=k;y*=k;ring.style.setProperty('--kx',x*30+'px');ring.style.setProperty('--ky',y*30+'px');const soft=v=>Math.abs(v)<.2?0:Math.sign(v)*(Math.abs(v)-.2)/.8;if(HOUSE.pad){HOUSE.pad.f=-soft(y);HOUSE.pad.t=soft(x)}ring.classList.toggle('on',held!=null)};
+let by='arrows',held=null,since=0;const aim=e=>{const r=ring.getBoundingClientRect(),q=r.width/2*.62;lean((e.clientX-r.left-r.width/2)/q,(e.clientY-r.top-r.height/2)/q)};
 ring.addEventListener('pointerdown',e=>{if(held!=null)return;held=e.pointerId;since=performance.now();ring.setPointerCapture(held);aim(e)});
 ring.addEventListener('pointermove',e=>{if(e.pointerId===held)aim(e)});
 const letGo=e=>{if(e.pointerId!==held)return;held=null;setTimeout(()=>{if(held==null)lean(0,0)},Math.max(0,240-performance.now()+since))};for(const v of['pointerup','pointercancel','lostpointercapture'])ring.addEventListener(v,letGo);
 ring.addEventListener('contextmenu',e=>e.preventDefault());
-const tell=v=>{how.classList.toggle('off',!v);$('.q',pad).setAttribute('aria-expanded',v)};$('.q',pad).onclick=()=>tell(how.classList.contains('off'));
+const by_=(v,mine)=>{lean(0,0);by=v;ring.classList.toggle('joy',v==='joy');$$('#sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.by===v));lean(0,0);$('span',hint).textContent=mine?`Use the ${v==='joy'?'joystick':'arrows'}, or`:'Choose arrows or joystick, or';lift()};
+$('#sw').onclick=e=>{const v=e.target.closest('button')?.dataset.by;if(v){by_(v,true);store.set('move',v)}};
+// one line at the very beginning of a visit. It goes after the first own steps, or by itself, and does not come back
+const once=k=>{try{if(k)sessionStorage.mqhint=1;return sessionStorage.mqhint}catch{}};let hintAt=0,calm_=0,own_=0;
+const tell=v=>{hint.classList.toggle('off',!v);if(v){hintAt=performance.now();once(1)}else hintAt=-1;lift()};
 // it never covers the words or the buttons: when they need the corner, it moves up
-function lift(){const s=$('#stage').getBoundingClientRect(),w=ring.offsetWidth+30,o=[!hero.gone&&!hero.hidden&&hero,!bar.classList.contains('off')&&bar].filter(Boolean).map(e=>[e,e.offsetLeft+(e===bar?e.offsetWidth/2:e.offsetWidth),e.offsetHeight,parseFloat(getComputedStyle(e).bottom)||0]).filter(q=>q[1]>s.width-w-14);pad.style.bottom=o.length?Math.max(...o.map(q=>q[2]+q[3]))+14+'px':''}
+function lift(){const s=$('#stage').getBoundingClientRect(),h_=!hint.classList.contains('off'),w=Math.max(ring.offsetWidth,h_?hint.offsetWidth:0)+30,o=[!hero.gone&&!hero.hidden&&hero,!bar.classList.contains('off')&&bar].filter(Boolean).map(e=>[e,e.offsetLeft+(e===bar?e.offsetWidth/2:e.offsetWidth),e.offsetHeight,parseFloat(getComputedStyle(e).bottom)||0]).filter(q=>q[1]>s.width-w-14);pad.style.bottom=o.length?Math.max(...o.map(q=>q[2]+q[3]))+14+(h_?hint.offsetHeight+14:0)+'px':'';TUNE.lift(s)}
 new ResizeObserver(()=>lift()).observe($('#stage'));
 
 /* ---------- rooms ---------- */
@@ -196,9 +200,20 @@ const cut=(c,w,h)=>{const s=mk(148,184),k=Math.max(148/w,184/h);s.getContext('2d
 D('view').addEventListener('pointermove',e=>{const r=$('#vc').getBoundingClientRect(),k=Math.min(r.width/1600,r.height/1000);mx=clamp((e.clientX-r.left-(r.width-1600*k)/2)/(1600*k));my=clamp((e.clientY-r.top-(r.height-1000*k)/2)/(1000*k))});
 $('#vadd').onclick=async()=>{const s=SITES[si],pic_=s.parts||s.still||s.live;if(innerWidth<901&&!$('.vi').classList.contains('open')){$('.vi').classList.add('open');bars();$('.vi textarea').focus();return}const w=await wish('site');if(!w)return;const id=uid();if(w.files.length)await keepFiles(id,w.files);put({k:'website',id,q:w.q,ln:w.ln,t:'Website design',d:`Like ${s.n}. One index.html file, no backend`,im:pic_?(s.im?.naturalWidth?cut(s.im,s.im.naturalWidth,s.im.naturalHeight):'art/velvet.jpg'):cut($('#vc'),1600,1000)})};
 
+/* ---------- the pianist: his music is off until somebody asks for it, and it stays in the foyer ---------- */
+const TUNE=(()=>{const b=$('#tune'),L=60,P=60;let on=false,c=null,g=null,t0=0,seen=null,busy=false;
+  const him=()=>HOUSE.crowd?.find(q=>q.px),phase=()=>mod((HOUSE.T||0)+(him()?.o||0),P),show=v=>{b.setAttribute('aria-pressed',v);on=v};
+  // Chopin, Nocturne op. 9 no. 2, as one long loop. It begins at the beginning, and his hands begin with it
+  async function start(){busy=true;try{if(!c){const A=window.AudioContext||window.webkitAudioContext;c=new A();g=c.createGain();g.gain.value=0;g.connect(c.destination);const r=await fetch('sound/piano.mp3?2');if(!r.ok)throw 0;const d=await c.decodeAudioData(await r.arrayBuffer()),s=c.createBufferSource();s.buffer=d;s.loop=true;const e=(d.duration-L-1)/2;s.loopStart=.5+Math.max(0,e);s.loopEnd=s.loopStart+L;s.connect(g);s.start(0,s.loopStart);t0=c.currentTime;const m=him();if(m)m.o-=phase()}await c.resume()}catch{c?.close?.();c=null;show(false);toast('The music did not load. Please try again.')}busy=false}
+  b.onclick=()=>{show(!on);if(on&&!busy)start()};
+  document.addEventListener('visibilitychange',()=>{if(c)document.hidden?c.suspend():on&&c.resume()});
+  return{lift(s){const o=!bar.classList.contains('off')&&bar.offsetLeft-bar.offsetWidth/2<70;b.style.bottom=o?bar.offsetHeight+(parseFloat(getComputedStyle(bar).bottom)||0)+14+'px':''},
+    step(){const v=entered&&hero.gone&&HOUSE.room===0&&!HOUSE.play;if(v!==seen){seen=v;b.classList.toggle('off',!v)}if(!c||busy)return;const m=him(),d=m?Math.hypot(HOUSE.cam.x-m.x,HOUSE.cam.z-m.z):6,to=on&&!HOUSE.play?HOUSE.room===0?.9-.5*clamp(d/13):HOUSE.room===4&&HOUSE.cam.z<20?.16:0:0;g.gain.setTargetAtTime(to,c.currentTime,.35);
+      if(m&&on&&c.state==='running'){let e=mod(c.currentTime-(c.outputLatency||0)-t0-phase()+P/2,P)-P/2;m.o+=e*.04}}}})();
 /* ---------- on foot: the first steps take the words away, and later the instructions ---------- */
-let was=null,far=0,film=null;function onFoot(){const c=HOUSE.cam;if(was){const d=Math.hypot(c.x-was[0],c.z-was[1]);if(d<5)far+=d;if(far>1.2&&!hero.gone)away();if(far>16&&!how.told){how.told=1;tell(false)}}was=[c.x,c.z];if(film!==!!HOUSE.play){film=!!HOUSE.play;pad.classList.toggle('off',film)}}
+let was=null,far=0,film=null;function onFoot(){const c=HOUSE.cam;TUNE.step();if(was){const d=Math.hypot(c.x-was[0],c.z-was[1]);if(d<5)far+=d;if(far>1.2&&!hero.gone)away();if(hero.gone&&!hintAt&&HOUSE.ready){if(once())hintAt=-1;else tell(true)}if(hintAt>0){if(d<.0005&&++calm_===20)hintAt=performance.now();if((calm_>20||HOUSE.pad?.f)&&d<5)own_+=d;if(own_>3||performance.now()-hintAt>(calm_<20?4e4:16e3))tell(false)}}was=[c.x,c.z];if(film!==!!HOUSE.play){film=!!HOUSE.play;pad.classList.toggle('off',film)}}
 
+by_(store.get('move')==='joy'?'joy':'arrows',!!store.get('move'));
 /* ---------- clock ---------- */
 pic.src='art/sample.jpg';let lt=0,ft=0;HOUSE.paused=()=>!!$('dialog[open]');
 (function loop(t){const dt=Math.min(.05,(t-lt)/1000||.016);lt=t;requestAnimationFrame(loop);const d=$$('dialog[open]').at(-1);
@@ -214,7 +229,7 @@ const hot=window.claude?.hot;hot?.snapshot?.(()=>({n:$('#pname').value,l:$('#pli
 // What was added backstage hangs first, then ours. Anything hidden there stays away. Without the server, the house keeps its own pictures.
 async function arrange(){try{if(/claude/.test(location.hostname))return;const c=new AbortController(),w=setTimeout(()=>c.abort(),4000),r=await fetch('/api/house',{signal:c.signal});if(!r.ok)return;const d=await r.json();clearTimeout(w);const hide=new Set(d.hide||[]),at=(x,f)=>`/media/${x.id}/${f}`,up=new Map((d.items||[]).map(x=>['u:'+x.id,x]));
   const set=(k,L,name,make)=>{const own=new Map(L.map(p=>[k+':'+name(p),p])),out=hung(k,[...own.keys()],d).filter(q=>!hide.has(q)).map(q=>own.get(q)||make(up.get(q)));const no=new Set(d.noshop||[]),ks=hung(k,[...own.keys()],d).filter(q=>!hide.has(q));out.forEach((o,i)=>o.out=no.has(ks[i]));if(out.length)L.splice(0,L.length,...out)};
-  set('poster',ART,p=>p.t,x=>({src:at(x,'full.jpg'),wall:at(x,'wall.jpg'),t:x.t,l:x.l,s:''}));set('film',FILMS,p=>p.t,x=>{const im=new Image();im.src=at(x,'wall.jpg');return{id:x.id,parts:x.parts,type:x.type,loop:x.loop,t:x.t,l:x.l,src:im.src,im}});set('site',SITES,p=>p.n,x=>siteItem(x,at));
+  set('poster',ART,p=>p.t,x=>({src:at(x,'full.jpg'),wall:at(x,'wall.jpg'),t:x.t,l:x.l,s:''}));set('film',FILMS,p=>p.t,x=>{const im=new Image();im.src=at(x,x.cv||'wall.jpg');return{id:x.id,parts:x.parts,type:x.type,loop:x.loop,t:x.t,l:x.l,src:im.src,im}});set('site',SITES,p=>p.n,x=>siteItem(x,at));
   tariff(d.shop);queue=[0];hangBill()}catch{}}
 // coming back from the payment page: a clean house again, and the way to the payment stays open
 function cameBack(){const t=store.get('last');closeD();const o=$('#osend');o.disabled=false;o.textContent='Send my order';if(!basket.length){$('#bthx').hidden=true;$('#bnow').hidden=false}if(t?.pay&&Date.now()-t.at<864e5){const f=()=>setBar('Your order is with us','Only the payment is missing, then we begin.',[['Open the payment',()=>location.assign(t.pay)],['Later',()=>entered&&HOUSE.room!==4?ROOMBAR[HOUSE.room]():setBar()]]);f()}}
